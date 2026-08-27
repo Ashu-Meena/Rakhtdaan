@@ -200,6 +200,86 @@ export const translations = {
     newToApp: "New to RakhtDaan?",
     registerHere: "Register Here",
     
+    // Blood Banks Page
+    bloodBanksNav: "Blood Banks",
+    bloodBanksTitle: "Verified Blood Banks & Real-Time Stock",
+    bloodBanksSub: "Directory of licensed government, charitable trust, and Red Cross blood centers showing real-time available stock units.",
+    registerBloodBankBtn: "Register Blood Bank",
+    filterByStock: "Filter Blood Banks by Required Group Stock:",
+    allBloodGroups: "All Blood Groups",
+    availableGroupUnits: "{bg} Available",
+    filterByCity: "Filter by City / Location:",
+    allCities: "All Cities",
+    nearMe: "Near Me",
+    noBanksFound: "No Blood Banks Matching Filters",
+    noBanksDesc: "Try selecting a different blood group or expanding your location search.",
+    unitsStock: "Units in Stock",
+    viewOnMap: "View Map",
+    callCenter: "Call Center",
+    verifiedCenterBadge: "Verified Center",
+    
+    // Campaigns Page
+    campaignsNav: "Blood Drives",
+    campaignsTitle: "Blood Donation Drives & Community Camps",
+    campaignsSub: "Join upcoming voluntary blood donation camps organized by recognized hospitals and NGOs.",
+    registerForDrive: "Register for Blood Drive",
+    alreadyRsvp: "✓ Registered",
+    driveDate: "Date & Time",
+    driveLocation: "Location",
+    organizedBy: "Organized By",
+    targetUnits: "Target Units",
+    attendingCount: "Attending",
+    noCampaigns: "No Upcoming Blood Drives",
+    noCampaignsSub: "Check back later for newly scheduled community donation camps.",
+    
+    // Education Page
+    educationNav: "Eligibility & Guide",
+    educationTitle: "Blood Donation Guidelines & Eligibility",
+    educationSub: "Everything you need to know about eligibility, safety, and why your voluntary donation matters.",
+    quizTitle: "Instant Eligibility Checker",
+    quizSub: "Answer 4 quick medical questions to check if you are eligible to donate blood today.",
+    checkEligibility: "Check Eligibility",
+    eligibleResult: "You Are Eligible to Donate Blood!",
+    ineligibleResult: "You May Not Be Eligible Right Now",
+    findDonorsCTA: "Find Donors Near You",
+    registerDonorCTA: "Register as Donor",
+    
+    // Dashboard Page
+    dashboardTitle: "Donor & Account Dashboard",
+    welcomeBack: "Welcome back",
+    availabilityStatus: "Emergency Availability Status",
+    availableNow: "Available to Donate",
+    unavailableNow: "Temporarily Unavailable",
+    urgentOnlyStatus: "Urgent Emergencies Only",
+    myActiveRequests: "My Active Blood Requests",
+    donationHistory: "My Voluntary Donation Records",
+    recordNewDonation: "Record a Donation",
+    manageStock: "Manage Blood Bank Stock",
+    editProfile: "Edit Profile",
+    
+    // Messages Page
+    messagesNav: "Messages",
+    messagesTitle: "Direct Chats & Connections",
+    noConversations: "No Active Conversations",
+    noConversationsSub: "When you connect with a donor or requester, your chat will appear here.",
+    typeMessage: "Type your message...",
+    sendBtn: "Send",
+    
+    // Community Page
+    communityNav: "Community",
+    communityTitle: "Lifesavers Community & Stories",
+    communitySub: "Read inspiring real-life voluntary donor stories and platform impact statistics.",
+    impactNumbers: "Platform Impact",
+    donorStories: "Donor Stories",
+    frequentlyAsked: "Frequently Asked Questions",
+    
+    // Admin Page
+    adminPortal: "Moderation & Administration",
+    manageUsers: "Manage Users",
+    verifyDonors: "Verify Donors",
+    reportsQueue: "Reports Queue",
+    broadcastAlert: "Broadcast Announcement",
+    
     // Footer
     emergencyHelpFooter: "Need Emergency Medical or Blood Help?",
     emergencyHelpSub: "Call free national toll-free helplines immediately if in urgent need of an ambulance or blood units.",
@@ -380,6 +460,86 @@ export const translations = {
     loginSubmit: "लॉग इन करें",
     newToApp: "नए उपयोगकर्ता हैं?",
     registerHere: "नया खाता बनाएं",
+    
+    // Blood Banks Page
+    bloodBanksNav: "ब्लड बैंक",
+    bloodBanksTitle: "सत्यापित ब्लड बैंक और लाइव स्टॉक",
+    bloodBanksSub: "सरकारी, चैरिटेबल और रेड क्रॉस ब्लड बैंकों की सूची और उपलब्ध रक्त यूनिट।",
+    registerBloodBankBtn: "ब्लड बैंक पंजीकृत करें",
+    filterByStock: "आवश्यक ब्लड ग्रुप के अनुसार फ़िल्टर करें:",
+    allBloodGroups: "सभी ब्लड ग्रुप",
+    availableGroupUnits: "{bg} उपलब्ध",
+    filterByCity: "शहर या स्थान से खोजें:",
+    allCities: "सभी शहर",
+    nearMe: "नजदीकी खोजें",
+    noBanksFound: "इस फ़िल्टर के लिए कोई ब्लड बैंक नहीं मिला",
+    noBanksDesc: "अन्य ब्लड ग्रुप चुनें या स्थान बदलकर देखें।",
+    unitsStock: "उपलब्ध यूनिट",
+    viewOnMap: "मैप देखें",
+    callCenter: "कॉल करें",
+    verifiedCenterBadge: "सत्यापित केंद्र",
+    
+    // Campaigns Page
+    campaignsNav: "रक्तदान शिविर",
+    campaignsTitle: "रक्तदान शिविर एवं अभियान",
+    campaignsSub: "अपने क्षेत्र में आयोजित होने वाले आगामी रक्तदान शिविरों में भाग लें।",
+    registerForDrive: "शिविर में भाग लें",
+    alreadyRsvp: "✓ पंजीकृत",
+    driveDate: "दिनांक एवं समय",
+    driveLocation: "स्थान",
+    organizedBy: "आयोजक",
+    targetUnits: "लक्ष्य",
+    attendingCount: "रजिस्टर हुए",
+    noCampaigns: "कोई आगामी शिविर नहीं है",
+    noCampaignsSub: "नए रक्तदान शिविरों की जानकारी के लिए पुनः देखें।",
+    
+    // Education Page
+    educationNav: "योग्यता व नियम",
+    educationTitle: "रक्तदान दिशानिर्देश व पात्रता",
+    educationSub: "रक्तदान करने से पहले आवश्यक महत्वपूर्ण चिकित्सीय जानकारी।",
+    quizTitle: "रक्तदान पात्रता जांचें",
+    quizSub: "4 आसान सवालों के जवाब देकर जानें कि क्या आप आज रक्तदान कर सकते हैं।",
+    checkEligibility: "पात्रता जांचें",
+    eligibleResult: "आप रक्तदान के लिए योग्य हैं!",
+    ineligibleResult: "आप अभी रक्तदान के लिए पात्र नहीं हैं",
+    findDonorsCTA: "नजदीकी रक्तदाता खोजें",
+    registerDonorCTA: "रक्तदाता के रूप में जुड़ें",
+    
+    // Dashboard Page
+    dashboardTitle: "रक्तदाता एवं खाता डैशबोर्ड",
+    welcomeBack: "स्वागत है",
+    availabilityStatus: "आपातकालीन उपलब्धता स्थिति",
+    availableNow: "रक्तदान के लिए उपलब्ध",
+    unavailableNow: "अस्थायी रूप से अनुपलब्ध",
+    urgentOnlyStatus: "केवल आपातकाल में उपलब्ध",
+    myActiveRequests: "मेरे रक्त अनुरोध",
+    donationHistory: "रक्तदान इतिहास",
+    recordNewDonation: "रक्तदान दर्ज करें",
+    manageStock: "स्टॉक प्रबंधित करें",
+    editProfile: "प्रोफ़ाइल संपादित करें",
+    
+    // Messages Page
+    messagesNav: "संदेश",
+    messagesTitle: "सीधे संदेश एवं संपर्क",
+    noConversations: "कोई सक्रिय बातचीत नहीं है",
+    noConversationsSub: "जब आप किसी रक्तदाता या तीमारदार से संपर्क करेंगे, तो संदेश यहाँ दिखाई देंगे।",
+    typeMessage: "अपना संदेश लिखें...",
+    sendBtn: "भेजें",
+    
+    // Community Page
+    communityNav: "समुदाय",
+    communityTitle: "रक्तदाता समुदाय व कहानियां",
+    communitySub: "रक्तदाताओं की प्रेरक कहानियां और समुदाय का योगदान।",
+    impactNumbers: "समुदाय का प्रभाव",
+    donorStories: "रक्तदाताओं की कहानियां",
+    frequentlyAsked: "अक्सर पूछे जाने वाले प्रश्न",
+    
+    // Admin Page
+    adminPortal: "प्रबंधन व मॉडरेशन",
+    manageUsers: "उपयोगकर्ता प्रबंधित करें",
+    verifyDonors: "रक्तदाता सत्यापित करें",
+    reportsQueue: "शिकायत निवारण",
+    broadcastAlert: "सार्वजनिक सूचना जारी करें",
     
     // Footer
     emergencyHelpFooter: "आपातकालीन चिकित्सा या रक्त सहायता चाहिए?",

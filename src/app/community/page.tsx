@@ -2,20 +2,23 @@
 
 import React from 'react';
 import { Quote, Sparkles } from 'lucide-react';
+import { useLanguage } from '@/lib/language-context';
 
 export default function CommunityPage() {
+  const { t } = useLanguage();
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
       
       <div className="text-center max-w-3xl mx-auto space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-100 dark:bg-red-950 text-red-600 font-bold text-xs">
-          <Sparkles className="h-4 w-4" /> Community Stories & Impact
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400 font-bold text-xs">
+          <Sparkles className="h-4 w-4" /> {t('communityNav')}
         </div>
         <h1 className="text-4xl font-black text-zinc-900 dark:text-white">
-          Saving Lives Together
+          {t('communityTitle')}
         </h1>
         <p className="text-sm text-zinc-500">
-          Hear from voluntary donors and grateful family members whose lives were touched by timely blood donations.
+          {t('communitySub')}
         </p>
       </div>
 
@@ -49,8 +52,8 @@ export default function CommunityPage() {
             &ldquo;Simple, transparent, and private. No agent calls, no spam. Just direct connection with real donors when every minute counts.&rdquo;
           </p>
           <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800 text-xs">
-            <span className="font-extrabold text-zinc-900 dark:text-zinc-100 block">Rahul Verma</span>
-            <span className="text-zinc-400">Delhi NCR</span>
+            <span className="font-extrabold text-zinc-900 dark:text-zinc-100 block">Dr. Meena</span>
+            <span className="text-zinc-400">Rotary Blood Bank Coordinator</span>
           </div>
         </div>
 

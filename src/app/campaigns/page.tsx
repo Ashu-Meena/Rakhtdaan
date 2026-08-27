@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Calendar, MapPin, Clock, Building2, CheckCircle2, UserPlus, Droplet } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
+import { useLanguage } from '@/lib/language-context';
 import { formatDate } from '@/lib/utils';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
@@ -11,6 +12,7 @@ import { Campaign } from '@/types/database';
 
 export default function CampaignsPage() {
   const { campaigns, user, donorProfile } = useAuth();
+  const { t } = useLanguage();
   
   const [selectedCampaign, setSelectedCampaign] = useState<Campaign | null>(null);
   const [registeredIds, setRegisteredIds] = useState<string[]>([]);
@@ -44,10 +46,10 @@ export default function CampaignsPage() {
       <div className="space-y-2">
         <h1 className="text-3xl font-black text-zinc-900 dark:text-white flex items-center gap-2.5">
           <Calendar className="h-8 w-8 text-red-600" />
-          Voluntary Blood Donation Drives
+          {t('campaignsTitle')}
         </h1>
         <p className="text-sm text-zinc-500 max-w-2xl">
-          Join community blood donation drives across major cities. Safe, hygienic, and medically supervised by licensed blood banks.
+          {t('campaignsSub')}
         </p>
       </div>
 
@@ -76,10 +78,10 @@ export default function CampaignsPage() {
                     <MapPin className="h-4 w-4 text-red-500 shrink-0" /> {c.venue}, {c.city}, {c.state}
                   </p>
                   <p className="flex items-center gap-1.5">
-                    <Clock className="h-4 w-4 text-zinc-400 shrink-0" /> Timings: {c.start_time} - {c.end_time}
+                    <Clock className="h-4 w-4 text-zinc-400 shrink-0" /> {t('driveDate')}: {c.start_time} - {c.end_time}
                   </p>
                   <p className="flex items-center gap-1.5">
-                    <Building2 className="h-4 w-4 text-zinc-400 shrink-0" /> Organizer: {c.organizer_name}
+                    <Building2 className="h-4 w-4 text-zinc-400 shrink-0" /> {t('organizedBy')}: {c.organizer_name}
                   </p>
                 </div>
               </div>
@@ -87,19 +89,19 @@ export default function CampaignsPage() {
               <div className="pt-3 flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800 mt-2">
                 <span className="text-xs font-bold text-zinc-500 flex items-center gap-1">
                   <Droplet className="h-3.5 w-3.5 text-red-500" />
-                  {totalCount} Registered Donors
+                  {totalCount} {t('attendingCount')}
                 </span>
                 
                 {isRegistered ? (
                   <span className="px-4 py-2 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-black text-xs rounded-xl flex items-center gap-1.5 border border-emerald-300 dark:border-emerald-800">
-                    <CheckCircle2 className="h-4 w-4" /> Registered
+                    <CheckCircle2 className="h-4 w-4" /> {t('alreadyRsvp')}
                   </span>
                 ) : (
                   <button 
                     onClick={() => handleOpenRegister(c)}
-                    className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition-colors"
+                    className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    <UserPlus className="h-3.5 w-3.5" /> Register Interest
+                    <UserPlus className="h-3.5 w-3.5" /> {t('registerForDrive')}
                   </button>
                 )}
               </div>
@@ -112,49 +114,49 @@ export default function CampaignsPage() {
       <Modal 
         isOpen={Boolean(selectedCampaign)} 
         onClose={() => setSelectedCampaign(null)} 
-        title={selectedCampaign ? `Register for ${selectedCampaign.title}` : 'Drive Registration'}
-        description="Pledge your participation. We will send you schedule reminders."
+        title={selectedCampaign ? `${t('registerForDrive')}: ${selectedCampaign.title}` : t('registerForDrive')}
+        description={t('campaignsSub')}
       >
         {successMsg ? (
           <div className="p-6 text-center space-y-3">
             <div className="h-12 w-12 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center mx-auto">
               <CheckCircle2 className="h-6 w-6" />
             </div>
-            <h4 className="text-base font-black text-zinc-900 dark:text-white">Registration Confirmed!</h4>
-            <p className="text-xs text-zinc-500">Thank you for pledging to save lives at this voluntary donation camp.</p>
+            <h4 className="text-base font-black text-zinc-900 dark:text-white">{t('alreadyRsvp')}</h4>
+            <p className="text-xs text-zinc-500">{t('tagline')}</p>
           </div>
         ) : (
           <form onSubmit={handleRegisterSubmit} className="space-y-3.5 text-xs">
             <div className="space-y-1">
-              <label className="block font-black text-zinc-700 dark:text-zinc-300">Your Full Name</label>
+              <label className="block font-black text-zinc-700 dark:text-zinc-300">{t('yourNameLabel')}</label>
               <input
                 type="text"
                 required
-                placeholder="Enter your name"
+                placeholder={t('yourNamePlaceholder')}
                 value={regName}
                 onChange={(e) => setRegName(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 font-bold"
+                className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 font-bold text-zinc-900 dark:text-zinc-100"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="block font-black text-zinc-700 dark:text-zinc-300">Mobile Phone</label>
+              <label className="block font-black text-zinc-700 dark:text-zinc-300">{t('yourPhoneLabel')}</label>
               <input
                 type="tel"
                 required
-                placeholder="+91 98765 43210"
+                placeholder={t('yourPhonePlaceholder')}
                 value={regPhone}
                 onChange={(e) => setRegPhone(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 font-bold"
+                className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 font-bold text-zinc-900 dark:text-zinc-100"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="block font-black text-zinc-700 dark:text-zinc-300">Blood Group</label>
+              <label className="block font-black text-zinc-700 dark:text-zinc-300">{t('selectBloodGroupLabel')}</label>
               <select
                 value={regGroup}
                 onChange={(e) => setRegGroup(e.target.value as BloodGroup)}
-                className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 font-bold"
+                className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 font-bold text-zinc-900 dark:text-zinc-100"
               >
                 {BLOOD_GROUPS.map(bg => (
                   <option key={bg} value={bg}>{bg}</option>
@@ -165,9 +167,9 @@ export default function CampaignsPage() {
             <div className="pt-2">
               <button
                 type="submit"
-                className="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white font-black text-xs rounded-xl shadow-md transition-colors"
+                className="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white font-black text-xs rounded-xl shadow-md transition-colors cursor-pointer"
               >
-                Confirm Participation
+                {t('completeRegister')}
               </button>
             </div>
           </form>

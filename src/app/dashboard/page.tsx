@@ -15,6 +15,7 @@ import {
   UserPlus
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
+import { useLanguage } from '@/lib/language-context';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Tabs } from '@/components/ui/Tabs';
@@ -37,6 +38,7 @@ export default function DashboardPage() {
     updateProfile,
     registerAsDonor
   } = useAuth();
+  const { t } = useLanguage();
 
   const [activeTab, setActiveTab] = useState(user?.role === 'blood_bank' ? 'inventory' : 'overview');
   const [createReqOpen, setCreateReqOpen] = useState(false);
@@ -162,7 +164,7 @@ export default function DashboardPage() {
                 : 'Community Lifesaver'}
           </span>
           <h1 className="text-3xl font-black">
-            Welcome back, {user.full_name}!
+            {t('welcomeBack')}, {user.full_name}!
           </h1>
           <p className="text-xs text-red-100 max-w-xl">
             Location: {user.city}, {user.state} | Registered since {formatDate(user.created_at)}

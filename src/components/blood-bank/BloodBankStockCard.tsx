@@ -6,6 +6,7 @@ import { BloodBank, BloodGroup } from '@/types/database';
 import { formatDate } from '@/lib/utils';
 import { StockUpdateModal } from './StockUpdateModal';
 import { useAuth } from '@/lib/auth-context';
+import { useLanguage } from '@/lib/language-context';
 
 interface BloodBankStockCardProps {
   bloodBank: BloodBank;
@@ -14,6 +15,7 @@ interface BloodBankStockCardProps {
 
 export function BloodBankStockCard({ bloodBank, selectedGroupFilter }: BloodBankStockCardProps) {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [updateModalOpen, setUpdateModalOpen] = useState(false);
 
   const inv = bloodBank.inventory;
@@ -32,9 +34,9 @@ export function BloodBankStockCard({ bloodBank, selectedGroupFilter }: BloodBank
   };
 
   const getStockBadge = (units: number) => {
-    if (units === 0) return { label: 'Out of Stock', color: 'text-red-600 dark:text-red-400 font-bold' };
-    if (units < 5) return { label: 'Low Stock', color: 'text-amber-600 dark:text-amber-400 font-bold' };
-    return { label: 'Available', color: 'text-emerald-600 dark:text-emerald-400 font-bold' };
+    if (units === 0) return { label: '0 Units', color: 'text-red-600 dark:text-red-400 font-bold' };
+    if (units < 5) return { label: `${units} Units`, color: 'text-amber-600 dark:text-amber-400 font-bold' };
+    return { label: `${units} Units`, color: 'text-emerald-600 dark:text-emerald-400 font-bold' };
   };
 
   return (
@@ -49,7 +51,7 @@ export function BloodBankStockCard({ bloodBank, selectedGroupFilter }: BloodBank
             </span>
             {bloodBank.is_verified && (
               <span className="px-2.5 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-extrabold text-xs flex items-center gap-1">
-                <ShieldCheck className="h-3.5 w-3.5" /> Verified Center
+                <ShieldCheck className="h-3.5 w-3.5" /> {t('verifiedCenterBadge')}
               </span>
             )}
           </div>
@@ -69,7 +71,7 @@ export function BloodBankStockCard({ bloodBank, selectedGroupFilter }: BloodBank
             </span>
             <span className="flex items-center gap-1">
               <Clock className="h-3.5 w-3.5 text-zinc-400" />
-              Hours: {bloodBank.opening_hours}
+              {bloodBank.opening_hours}
             </span>
           </div>
         </div>
@@ -78,9 +80,9 @@ export function BloodBankStockCard({ bloodBank, selectedGroupFilter }: BloodBank
         {isOwner && (
           <button
             onClick={() => setUpdateModalOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-xs font-black text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5 transition-colors"
+            className="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-xs font-black text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <Edit3 className="h-4 w-4" /> Edit Stock
+            <Edit3 className="h-4 w-4" /> {t('manageStock')}
           </button>
         )}
       </div>
@@ -89,10 +91,10 @@ export function BloodBankStockCard({ bloodBank, selectedGroupFilter }: BloodBank
       <div className="space-y-2.5">
         <div className="flex items-center justify-between">
           <span className="text-xs font-black uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
-            Real-Time Blood Group Stock Units
+            {t('unitsStock')}
           </span>
           <span className="text-[10px] text-zinc-400 flex items-center gap-1">
-            <Clock className="h-3.5 w-3.5" /> Updated {inv?.updated_at ? formatDate(inv.updated_at) : 'Today'}
+            <Clock className="h-3.5 w-3.5" /> {inv?.updated_at ? formatDate(inv.updated_at) : 'Today'}
           </span>
         </div>
 
@@ -117,7 +119,7 @@ export function BloodBankStockCard({ bloodBank, selectedGroupFilter }: BloodBank
                   {bg}
                 </span>
                 <span className={`text-[11px] font-extrabold block ${status.color}`}>
-                  {units} Units
+                  {status.label}
                 </span>
               </div>
             );
@@ -131,14 +133,14 @@ export function BloodBankStockCard({ bloodBank, selectedGroupFilter }: BloodBank
           <span className="font-bold flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
             <Phone className="h-4 w-4" /> {bloodBank.phone}
           </span>
-          <span className="text-zinc-400">Hours: <strong>{bloodBank.opening_hours}</strong></span>
+          <span className="text-zinc-400"><strong>{bloodBank.opening_hours}</strong></span>
         </div>
 
         <a
           href={`tel:${bloodBank.phone}`}
-          className="px-4 py-2 bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:text-zinc-900 text-white font-extrabold text-xs rounded-xl text-center shadow-xs"
+          className="px-4 py-2 bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:text-zinc-900 text-white font-extrabold text-xs rounded-xl text-center shadow-xs cursor-pointer"
         >
-          Call Emergency Hotline
+          {t('callCenter')}
         </a>
       </div>
 

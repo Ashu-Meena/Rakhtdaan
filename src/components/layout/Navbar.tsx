@@ -10,7 +10,10 @@ import {
   PhoneCall, 
   Bell, 
   LogOut, 
-  PlusCircle
+  PlusCircle,
+  Building2,
+  Calendar,
+  GraduationCap
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
@@ -30,6 +33,9 @@ export function Navbar() {
   const navLinks = [
     { href: '/find-donors', label: t('findDonors'), icon: Search },
     { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
+    { href: '/blood-banks', label: t('bloodBanksNav'), icon: Building2 },
+    { href: '/campaigns', label: t('campaignsNav'), icon: Calendar },
+    { href: '/education', label: t('educationNav'), icon: GraduationCap },
   ];
 
   return (
