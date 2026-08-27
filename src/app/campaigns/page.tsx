@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Calendar, MapPin, Clock, Building2, CheckCircle2, UserPlus, Droplet } from 'lucide-react';
+import { Calendar, MapPin, Clock, Building2, CheckCircle2, UserPlus, Droplet, PlusCircle } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
 import { formatDate } from '@/lib/utils';
@@ -11,7 +11,7 @@ import { BloodGroup, BLOOD_GROUPS } from '@/lib/constants';
 import { Campaign } from '@/types/database';
 
 export default function CampaignsPage() {
-  const { campaigns, user, donorProfile } = useAuth();
+  const { campaigns, user, donorProfile, createCampaign } = useAuth();
   const { t } = useLanguage();
   
   const [selectedCampaign, setSelectedCampaign] = useState<Campaign | null>(null);
@@ -20,6 +20,20 @@ export default function CampaignsPage() {
   const [regPhone, setRegPhone] = useState(user?.phone || '');
   const [regGroup, setRegGroup] = useState<BloodGroup>(donorProfile?.blood_group || 'O+');
   const [successMsg, setSuccessMsg] = useState(false);
+
+  // Host Camp Modal State
+  const [hostModalOpen, setHostModalOpen] = useState(false);
+  const [campTitle, setCampTitle] = useState('');
+  const [campVenue, setCampVenue] = useState('');
+  const [campCity, setCampCity] = useState(user?.city || 'Jaipur');
+  const [campState, setCampState] = useState(user?.state || 'Rajasthan');
+  const [campDate, setCampDate] = useState(new Date().toISOString().split('T')[0]);
+  const [campStartTime, setCampStartTime] = useState('09:00 AM');
+  const [campEndTime, setCampEndTime] = useState('05:00 PM');
+  const [campDesc, setCampDesc] = useState('');
+  const [campTargetUnits, setCampTargetUnits] = useState(50);
+
+  const isOrganizer = user?.role === 'blood_bank' || user?.role === 'admin';
 
   const handleOpenRegister = (c: Campaign) => {
     setSelectedCampaign(c);
@@ -41,18 +55,55 @@ export default function CampaignsPage() {
     }, 1800);
   };
 
+  const handleHostCampaignSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    createCampaign({
+      title: campTitle,
+      organizer_name: user?.full_name || 'Hospital Blood Bank',
+      venue: campVenue,
+      city: campCity,
+      district: campCity,
+      state: campState,
+      drive_date: campDate,
+      start_time: campStartTime,
+      end_time: campEndTime,
+      description: campDesc,
+      blood_groups_needed: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'],
+      registration_count: 0,
+      status: 'UPCOMING'
+    });
+    setHostModalOpen(false);
+    setCampTitle('');
+    setCampVenue('');
+    setCampDesc('');
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-black text-zinc-900 dark:text-white flex items-center gap-2.5">
-          <Calendar className="h-8 w-8 text-red-600" />
-          {t('campaignsTitle')}
-        </h1>
-        <p className="text-sm text-zinc-500 max-w-2xl">
-          {t('campaignsSub')}
-        </p>
+      
+      {/* Header with Role Actions */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-black text-zinc-900 dark:text-white flex items-center gap-2.5">
+            <Calendar className="h-8 w-8 text-red-600" />
+            {t('campaignsTitle')}
+          </h1>
+          <p className="text-sm text-zinc-500 max-w-2xl">
+            {t('campaignsSub')}
+          </p>
+        </div>
+
+        {isOrganizer && (
+          <button
+            onClick={() => setHostModalOpen(true)}
+            className="px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-black text-xs shadow-md flex items-center gap-2 transition-all hover:scale-102 cursor-pointer"
+          >
+            <PlusCircle className="h-5 w-5" /> Host Blood Donation Drive
+          </button>
+        )}
       </div>
 
+      {/* Campaigns Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {campaigns.map((c) => {
           const isRegistered = registeredIds.includes(c.id);
@@ -110,7 +161,7 @@ export default function CampaignsPage() {
         })}
       </div>
 
-      {/* Registration Modal */}
+      {/* Registration Modal for Donors */}
       <Modal 
         isOpen={Boolean(selectedCampaign)} 
         onClose={() => setSelectedCampaign(null)} 
@@ -175,6 +226,128 @@ export default function CampaignsPage() {
           </form>
         )}
       </Modal>
+
+      {/* Host New Blood Drive Modal for Hospitals / Blood Banks */}
+      {isOrganizer && (
+        <Modal
+          isOpen={hostModalOpen}
+          onClose={() => setHostModalOpen(false)}
+          title="Schedule & Host a Blood Donation Drive"
+          description="Publish details for upcoming community blood donation camps."
+        >
+          <form onSubmit={handleHostCampaignSubmit} className="space-y-3.5 text-xs max-h-[75vh] overflow-y-auto pr-1">
+            <div className="space-y-1">
+              <label className="block font-black text-zinc-700 dark:text-zinc-300">Campaign / Drive Title *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Rotary Mega Voluntary Blood Donation Camp"
+                value={campTitle}
+                onChange={(e) => setCampTitle(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 font-bold"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block font-black text-zinc-700 dark:text-zinc-300">Venue / Address *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. City Community Hall, JLN Marg"
+                value={campVenue}
+                onChange={(e) => setCampVenue(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 font-bold"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1">
+                <label className="block font-black text-zinc-700 dark:text-zinc-300">City *</label>
+                <input
+                  type="text"
+                  required
+                  value={campCity}
+                  onChange={(e) => setCampCity(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border dark:bg-zinc-800 font-bold"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block font-black text-zinc-700 dark:text-zinc-300">State *</label>
+                <input
+                  type="text"
+                  required
+                  value={campState}
+                  onChange={(e) => setCampState(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border dark:bg-zinc-800 font-bold"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <label className="block font-black text-zinc-700 dark:text-zinc-300">Date *</label>
+                <input
+                  type="date"
+                  required
+                  value={campDate}
+                  onChange={(e) => setCampDate(e.target.value)}
+                  className="w-full px-2 py-2 rounded-xl border dark:bg-zinc-800 font-bold text-xs"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block font-black text-zinc-700 dark:text-zinc-300">Start Time</label>
+                <input
+                  type="text"
+                  value={campStartTime}
+                  onChange={(e) => setCampStartTime(e.target.value)}
+                  className="w-full px-2 py-2 rounded-xl border dark:bg-zinc-800 font-bold text-xs"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block font-black text-zinc-700 dark:text-zinc-300">End Time</label>
+                <input
+                  type="text"
+                  value={campEndTime}
+                  onChange={(e) => setCampEndTime(e.target.value)}
+                  className="w-full px-2 py-2 rounded-xl border dark:bg-zinc-800 font-bold text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <label className="block font-black text-zinc-700 dark:text-zinc-300">Target Units Goal</label>
+              <input
+                type="number"
+                min="10"
+                value={campTargetUnits}
+                onChange={(e) => setCampTargetUnits(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl border dark:bg-zinc-800 font-bold"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block font-black text-zinc-700 dark:text-zinc-300">Details & Facilities Description</label>
+              <textarea
+                rows={3}
+                placeholder="Doctor supervision, refreshments provided, government donor certificates issued..."
+                value={campDesc}
+                onChange={(e) => setCampDesc(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border dark:bg-zinc-800 font-bold"
+              />
+            </div>
+
+            <div className="pt-2">
+              <button
+                type="submit"
+                className="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-black rounded-xl shadow-md transition-all cursor-pointer"
+              >
+                Publish Blood Donation Camp
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
     </div>
   );
 }

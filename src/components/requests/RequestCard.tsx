@@ -9,10 +9,13 @@ import {
   PhoneCall, 
   MessageCircle, 
   AlertTriangle, 
-  User
+  User,
+  Sparkles
 } from 'lucide-react';
 import { BloodRequest } from '@/types/database';
 import { useLanguage } from '@/lib/language-context';
+import { useAuth } from '@/lib/auth-context';
+import { CAN_DONATE_TO } from '@/lib/constants';
 
 interface RequestCardProps {
   request: BloodRequest;
@@ -21,8 +24,14 @@ interface RequestCardProps {
 
 export function RequestCard({ request }: RequestCardProps) {
   const { t } = useLanguage();
+  const { donorProfile } = useAuth();
+
   const isCritical = request.urgency === 'CRITICAL';
   const isUrgent = request.urgency === 'URGENT';
+
+  const isCompatible = donorProfile?.blood_group 
+    ? CAN_DONATE_TO[donorProfile.blood_group]?.includes(request.blood_group)
+    : false;
 
   // Extract phone number if in additional_info or fallback
   const phoneMatch = request.additional_info?.match(/Phone:\s*([+0-9\s-]+)/i);
@@ -38,23 +47,36 @@ export function RequestCard({ request }: RequestCardProps) {
 
   return (
     <div className={`bg-white dark:bg-zinc-900 rounded-2xl sm:rounded-3xl border ${
-      isCritical 
-        ? 'border-red-500 shadow-md shadow-red-500/10' 
-        : isUrgent 
-          ? 'border-amber-400 dark:border-amber-600 shadow-xs' 
-          : 'border-zinc-200/80 dark:border-zinc-800 shadow-xs'
+      isCompatible
+        ? 'border-emerald-500 ring-2 ring-emerald-500/20 shadow-md shadow-emerald-500/10'
+        : isCritical 
+          ? 'border-red-500 shadow-md shadow-red-500/10' 
+          : isUrgent 
+            ? 'border-amber-400 dark:border-amber-600 shadow-xs' 
+            : 'border-zinc-200/80 dark:border-zinc-800 shadow-xs'
     } p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between transition-all hover:border-red-500`}>
       
       {/* Top Accent Strip */}
       <div className={`absolute top-0 left-0 right-0 h-1.5 ${
-        isCritical 
-          ? 'bg-red-600 animate-pulse' 
-          : isUrgent 
-            ? 'bg-amber-500' 
-            : 'bg-blue-500'
+        isCompatible
+          ? 'bg-emerald-500'
+          : isCritical 
+            ? 'bg-red-600 animate-pulse' 
+            : isUrgent 
+              ? 'bg-amber-500' 
+              : 'bg-blue-500'
       }`} />
 
       <div className="space-y-2.5 sm:space-y-3 pt-1">
+        
+        {/* Donor Compatibility Callout Badge */}
+        {isCompatible && (
+          <div className="px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 font-extrabold text-[11px] flex items-center gap-1.5 border border-emerald-300 dark:border-emerald-800 w-fit">
+            <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+            <span>You Can Save This Patient ({donorProfile?.blood_group} &rarr; {request.blood_group})</span>
+          </div>
+        )}
+
         {/* Top Badges & Required Blood Group */}
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -108,46 +130,45 @@ export function RequestCard({ request }: RequestCardProps) {
         {/* Note if available */}
         {request.additional_info && (
           <p className="text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-300 bg-zinc-50 dark:bg-zinc-800/50 p-2 sm:p-2.5 rounded-xl border border-zinc-100 dark:border-zinc-800 line-clamp-2">
-            &ldquo;{request.additional_info}&rdquo;
+            {request.additional_info}
           </p>
         )}
       </div>
 
-      {/* 2 DIRECT ACTION BUTTONS: CALL & WHATSAPP */}
-      <div className="space-y-1.5 sm:space-y-2 mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-zinc-100 dark:border-zinc-800">
+      {/* Action Buttons: Call, Direct WhatsApp & Share */}
+      <div className="space-y-2 pt-3 sm:pt-4 border-t border-zinc-100 dark:border-zinc-800 mt-2">
         <div className="grid grid-cols-2 gap-2">
           
-          {/* Direct Call Button */}
+          {/* 1-Tap Call */}
           <a
             href={`tel:${cleanPhone}`}
-            className="py-2.5 sm:py-3 px-2 sm:px-3 rounded-xl sm:rounded-2xl bg-red-600 hover:bg-red-700 active:scale-95 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-md shadow-red-600/20 text-center transition-all"
+            className="py-2.5 px-3 rounded-xl sm:rounded-2xl bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-900 text-xs font-black flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-95"
           >
-            <PhoneCall className="h-3.5 w-3.5 shrink-0" />
+            <PhoneCall className="h-3.5 w-3.5 text-emerald-400 dark:text-emerald-600" />
             <span>{t('callNow')}</span>
           </a>
 
-          {/* Direct WhatsApp Button */}
+          {/* 1-Tap Direct WhatsApp */}
           <a
             href={directWhatsAppUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="py-2.5 sm:py-3 px-2 sm:px-3 rounded-xl sm:rounded-2xl bg-[#25D366] hover:bg-[#20ba59] active:scale-95 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs text-center transition-all"
+            className="py-2.5 px-3 rounded-xl sm:rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-xs transition-all"
           >
-            <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+            <MessageCircle className="h-3.5 w-3.5 fill-current" />
             <span>{t('whatsapp')}</span>
           </a>
-
         </div>
 
-        {/* Share to WhatsApp groups */}
+        {/* Forward to WhatsApp Groups */}
         <a
           href={whatsappShareUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full py-2 px-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1.5 transition-colors text-center"
+          className="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition-colors"
         >
-          <Share2 className="h-3 w-3 shrink-0" />
-          <span className="truncate">{t('shareWhatsApp')}</span>
+          <Share2 className="h-3.5 w-3.5" />
+          <span>{t('shareWhatsApp')}</span>
         </a>
       </div>
 

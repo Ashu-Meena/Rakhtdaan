@@ -5,9 +5,15 @@ import Link from 'next/link';
 import { Droplet, Heart, ShieldAlert, PhoneCall, CheckCircle2 } from 'lucide-react';
 import { EMERGENCY_HELPLINES } from '@/lib/constants';
 import { useLanguage } from '@/lib/language-context';
+import { useAuth } from '@/lib/auth-context';
 
 export function Footer() {
   const { t } = useLanguage();
+  const { user, donorProfile } = useAuth();
+
+  const isBloodBank = user?.role === 'blood_bank';
+  const isAdmin = user?.role === 'admin';
+  const isDonor = Boolean(donorProfile) || user?.role === 'donor';
 
   return (
     <footer className="bg-zinc-950 text-zinc-300 pt-12 pb-28 lg:pb-12 border-t border-zinc-800">
@@ -68,32 +74,105 @@ export function Footer() {
             </div>
           </div>
 
-          {/* Quick Actions */}
+          {/* Quick Actions (Role-Tailored) */}
           <div className="space-y-3">
             <h4 className="text-xs font-black uppercase tracking-wider text-zinc-100">
               {t('quickActionsFooter')}
             </h4>
             <ul className="space-y-2 text-xs font-bold text-zinc-400">
-              <li>
-                <Link href="/find-donors" className="hover:text-white transition-colors flex items-center gap-1.5">
-                  🔍 {t('findDonors')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/blood-requests?create=true" className="hover:text-white transition-colors flex items-center gap-1.5 text-red-400">
-                  🩸 {t('needBlood')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/blood-requests" className="hover:text-white transition-colors flex items-center gap-1.5">
-                  📋 {t('bloodRequests')}
-                </Link>
-              </li>
-              <li>
-                <Link href="/register" className="hover:text-white transition-colors flex items-center gap-1.5">
-                  ❤️ {t('register')}
-                </Link>
-              </li>
+              {isBloodBank ? (
+                <>
+                  <li>
+                    <Link href="/dashboard" className="hover:text-white transition-colors flex items-center gap-1.5 text-blue-400">
+                      🏥 {t('manageMyStock')}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/blood-requests?create=true" className="hover:text-white transition-colors flex items-center gap-1.5 text-red-400">
+                      🩸 Post Patient Requirement
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/campaigns" className="hover:text-white transition-colors flex items-center gap-1.5">
+                      📅 Host Blood Drive Camp
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/find-donors" className="hover:text-white transition-colors flex items-center gap-1.5">
+                      🔍 Emergency Donor Outreach
+                    </Link>
+                  </li>
+                </>
+              ) : isAdmin ? (
+                <>
+                  <li>
+                    <Link href="/admin" className="hover:text-white transition-colors flex items-center gap-1.5 text-amber-400">
+                      🛡️ {t('adminPortalBtn')}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/blood-banks" className="hover:text-white transition-colors flex items-center gap-1.5">
+                      🏥 {t('bloodBanksNav')}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/blood-requests" className="hover:text-white transition-colors flex items-center gap-1.5">
+                      📋 {t('bloodRequests')}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/find-donors" className="hover:text-white transition-colors flex items-center gap-1.5">
+                      🔍 {t('findDonors')}
+                    </Link>
+                  </li>
+                </>
+              ) : isDonor ? (
+                <>
+                  <li>
+                    <Link href="/dashboard" className="hover:text-white transition-colors flex items-center gap-1.5 text-emerald-400">
+                      🩸 {t('dashboard')} ({donorProfile?.blood_group})
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/blood-requests" className="hover:text-white transition-colors flex items-center gap-1.5 text-red-400">
+                      📋 {t('urgentRequestsTitle')}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/blood-banks" className="hover:text-white transition-colors flex items-center gap-1.5">
+                      🏥 {t('bloodBanksNav')}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/campaigns" className="hover:text-white transition-colors flex items-center gap-1.5">
+                      📅 {t('campaignsNav')}
+                    </Link>
+                  </li>
+                </>
+              ) : (
+                <>
+                  <li>
+                    <Link href="/find-donors" className="hover:text-white transition-colors flex items-center gap-1.5">
+                      🔍 {t('findDonors')}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/blood-requests?create=true" className="hover:text-white transition-colors flex items-center gap-1.5 text-red-400">
+                      🩸 {t('needBlood')}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/blood-banks" className="hover:text-white transition-colors flex items-center gap-1.5">
+                      🏥 {t('bloodBanksNav')}
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/register" className="hover:text-white transition-colors flex items-center gap-1.5">
+                      ❤️ {t('register')}
+                    </Link>
+                  </li>
+                </>
+              )}
             </ul>
           </div>
 

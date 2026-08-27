@@ -13,7 +13,8 @@ import {
   Sparkles, 
   AlertTriangle, 
   Heart,
-  Building2
+  Building2,
+  Calendar
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
@@ -52,86 +53,232 @@ function HomeContent() {
 
         <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8 relative">
           
-          {/* Main Title & Subtitle */}
+          {/* Main Title & Subtitle (Role-Tailored) */}
           <div className="text-center max-w-2xl mx-auto space-y-3">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 bg-red-50/80 dark:bg-red-950/50 border border-red-200/70 dark:border-red-900/50 rounded-full text-xs font-extrabold tracking-wide text-red-600 dark:text-red-400 shadow-xs">
               <Sparkles className="h-3.5 w-3.5 text-red-500 shrink-0" />
-              <span>{t('freeCommunity')}</span>
+              <span>
+                {user?.role === 'blood_bank' || bloodBankProfile 
+                  ? 'Hospital & Blood Bank Facility' 
+                  : donorProfile 
+                    ? `Registered Voluntary Donor (${donorProfile.blood_group})` 
+                    : t('freeCommunity')}
+              </span>
             </div>
             
             <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.15] text-zinc-900 dark:text-white">
-              {t('heroTitle')}
+              {user?.role === 'blood_bank' || bloodBankProfile
+                ? 'Blood Bank & Hospital Command'
+                : donorProfile
+                  ? `Ready to Save Lives, ${user?.full_name?.split(' ')[0]}?`
+                  : t('heroTitle')}
             </h1>
             
             <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 font-medium leading-relaxed pt-1">
-              {t('heroSubtitle')}
+              {user?.role === 'blood_bank' || bloodBankProfile
+                ? 'Maintain real-time blood group stock units, coordinate hospital component supplies, and host donation drives.'
+                : donorProfile
+                  ? `Your voluntary participation saves emergency patients. Check live patient requirements matching your ${donorProfile.blood_group} blood.`
+                  : t('heroSubtitle')}
             </p>
           </div>
 
-          {/* 2 PRIMARY ACTION CARDS (Spacious & Clean) */}
+          {/* 2 PRIMARY ACTION CARDS (Role-Tailored) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 pt-2">
             
-            {/* Action 1: NEED BLOOD */}
-            <div 
-              onClick={() => setCreateReqOpen(true)}
-              className="p-5 sm:p-7 bg-white dark:bg-zinc-900 rounded-3xl shadow-sm hover:shadow-xl border-2 border-red-500/80 dark:border-red-500/60 hover:border-red-600 transition-all duration-200 cursor-pointer flex flex-col justify-between group active:scale-98"
-            >
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-red-600 text-white flex items-center justify-center shadow-lg shadow-red-600/20 group-hover:scale-105 transition-transform">
-                    <PlusCircle className="h-6 w-6 sm:h-7 sm:w-7" />
+            {user?.role === 'blood_bank' || bloodBankProfile ? (
+              <>
+                {/* Blood Bank Action 1: UPDATE INVENTORY */}
+                <div 
+                  onClick={() => router.push('/dashboard')}
+                  className="p-5 sm:p-7 bg-white dark:bg-zinc-900 rounded-3xl shadow-sm hover:shadow-xl border-2 border-red-500/80 dark:border-red-500/60 hover:border-red-600 transition-all duration-200 cursor-pointer flex flex-col justify-between group active:scale-98"
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-red-600 text-white flex items-center justify-center shadow-lg shadow-red-600/20 group-hover:scale-105 transition-transform">
+                        <Building2 className="h-6 w-6 sm:h-7 sm:w-7" />
+                      </div>
+                      <span className="text-xs font-black px-3 py-1 bg-red-50 dark:bg-red-950/70 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/60 rounded-full">
+                        Live Stock
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h2 className="text-xl sm:text-2xl font-black text-red-600 dark:text-red-400">
+                        Manage Blood Stock
+                      </h2>
+                      <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 font-medium leading-normal">
+                        Update available units across all 8 blood groups and components in real time.
+                      </p>
+                    </div>
                   </div>
-                  <span className="text-xs font-black px-3 py-1 bg-red-50 dark:bg-red-950/70 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/60 rounded-full animate-pulse">
-                    {t('urgencyCritical').split(' ')[0]}
-                  </span>
-                </div>
 
-                <div className="space-y-1.5">
-                  <h2 className="text-xl sm:text-2xl font-black text-red-600 dark:text-red-400">
-                    {t('needBloodTitle')}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 font-medium leading-normal">
-                    {t('needBloodDesc')}
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-5 pt-3.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs sm:text-sm font-black text-red-600">
-                <span>{t('needBloodBtn')}</span>
-                <ArrowRight className="h-4 w-4 group-hover:translate-x-1.5 transition-transform" />
-              </div>
-            </div>
-
-            {/* Action 2: FIND DONORS */}
-            <div 
-              onClick={() => router.push('/find-donors')}
-              className="p-5 sm:p-7 bg-white dark:bg-zinc-900 rounded-3xl shadow-sm hover:shadow-xl border-2 border-zinc-200/90 dark:border-zinc-800 hover:border-emerald-500 dark:hover:border-emerald-500 transition-all duration-200 cursor-pointer flex flex-col justify-between group active:scale-98"
-            >
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-lg shadow-emerald-600/20 group-hover:scale-105 transition-transform">
-                    <Search className="h-6 w-6 sm:h-7 sm:w-7" />
+                  <div className="mt-5 pt-3.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs sm:text-sm font-black text-red-600">
+                    <span>Open Stock Manager</span>
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-1.5 transition-transform" />
                   </div>
-                  <span className="text-xs font-black px-3 py-1 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/60 rounded-full">
-                    {t('searchShort')}
-                  </span>
                 </div>
 
-                <div className="space-y-1.5">
-                  <h2 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-white">
-                    {t('findDonorsTitle')}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 font-medium leading-normal">
-                    {t('findDonorsDesc')}
-                  </p>
-                </div>
-              </div>
+                {/* Blood Bank Action 2: POST HOSPITAL REQUIREMENT */}
+                <div 
+                  onClick={() => setCreateReqOpen(true)}
+                  className="p-5 sm:p-7 bg-white dark:bg-zinc-900 rounded-3xl shadow-sm hover:shadow-xl border-2 border-zinc-200/90 dark:border-zinc-800 hover:border-blue-500 dark:hover:border-blue-500 transition-all duration-200 cursor-pointer flex flex-col justify-between group active:scale-98"
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-lg shadow-blue-600/20 group-hover:scale-105 transition-transform">
+                        <PlusCircle className="h-6 w-6 sm:h-7 sm:w-7" />
+                      </div>
+                      <span className="text-xs font-black px-3 py-1 bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-900/60 rounded-full">
+                        Hospital Alert
+                      </span>
+                    </div>
 
-              <div className="mt-5 pt-3.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs sm:text-sm font-black text-emerald-600 dark:text-emerald-400">
-                <span>{t('findDonorsBtn')}</span>
-                <ArrowRight className="h-4 w-4 group-hover:translate-x-1.5 transition-transform" />
-              </div>
-            </div>
+                    <div className="space-y-1.5">
+                      <h2 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-white">
+                        Post Hospital Patient Need
+                      </h2>
+                      <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 font-medium leading-normal">
+                        Broadcast emergency whole blood or platelet component requirements to verified local donors.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 pt-3.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs sm:text-sm font-black text-blue-600 dark:text-blue-400">
+                    <span>Create Hospital Request</span>
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-1.5 transition-transform" />
+                  </div>
+                </div>
+              </>
+            ) : donorProfile ? (
+              <>
+                {/* Donor Action 1: VIEW COMPATIBLE REQUESTS */}
+                <div 
+                  onClick={() => router.push('/blood-requests')}
+                  className="p-5 sm:p-7 bg-white dark:bg-zinc-900 rounded-3xl shadow-sm hover:shadow-xl border-2 border-red-500/80 dark:border-red-500/60 hover:border-red-600 transition-all duration-200 cursor-pointer flex flex-col justify-between group active:scale-98"
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-red-600 text-white flex items-center justify-center shadow-lg shadow-red-600/20 group-hover:scale-105 transition-transform">
+                        <Heart className="h-6 w-6 sm:h-7 sm:w-7 fill-current" />
+                      </div>
+                      <span className="text-xs font-black px-3 py-1 bg-red-50 dark:bg-red-950/70 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/60 rounded-full animate-pulse">
+                        {donorProfile.blood_group} Matching
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h2 className="text-xl sm:text-2xl font-black text-red-600 dark:text-red-400">
+                        Urgent Patient Requests
+                      </h2>
+                      <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 font-medium leading-normal">
+                        View critical patients in hospitals needing blood compatible with your {donorProfile.blood_group} group.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 pt-3.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs sm:text-sm font-black text-red-600">
+                    <span>View Emergency Requests</span>
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-1.5 transition-transform" />
+                  </div>
+                </div>
+
+                {/* Donor Action 2: UPCOMING CAMPS */}
+                <div 
+                  onClick={() => router.push('/campaigns')}
+                  className="p-5 sm:p-7 bg-white dark:bg-zinc-900 rounded-3xl shadow-sm hover:shadow-xl border-2 border-zinc-200/90 dark:border-zinc-800 hover:border-emerald-500 dark:hover:border-emerald-500 transition-all duration-200 cursor-pointer flex flex-col justify-between group active:scale-98"
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-lg shadow-emerald-600/20 group-hover:scale-105 transition-transform">
+                        <Calendar className="h-6 w-6 sm:h-7 sm:w-7" />
+                      </div>
+                      <span className="text-xs font-black px-3 py-1 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/60 rounded-full">
+                        Donation Camps
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h2 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-white">
+                        Blood Donation Drives
+                      </h2>
+                      <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 font-medium leading-normal">
+                        RSVP and participate in official voluntary blood donation drives in {user?.city || 'your city'}.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 pt-3.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs sm:text-sm font-black text-emerald-600 dark:text-emerald-400">
+                    <span>Find Nearby Camps</span>
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-1.5 transition-transform" />
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                {/* Action 1: NEED BLOOD */}
+                <div 
+                  onClick={() => setCreateReqOpen(true)}
+                  className="p-5 sm:p-7 bg-white dark:bg-zinc-900 rounded-3xl shadow-sm hover:shadow-xl border-2 border-red-500/80 dark:border-red-500/60 hover:border-red-600 transition-all duration-200 cursor-pointer flex flex-col justify-between group active:scale-98"
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-red-600 text-white flex items-center justify-center shadow-lg shadow-red-600/20 group-hover:scale-105 transition-transform">
+                        <PlusCircle className="h-6 w-6 sm:h-7 sm:w-7" />
+                      </div>
+                      <span className="text-xs font-black px-3 py-1 bg-red-50 dark:bg-red-950/70 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/60 rounded-full animate-pulse">
+                        {t('urgencyCritical').split(' ')[0]}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h2 className="text-xl sm:text-2xl font-black text-red-600 dark:text-red-400">
+                        {t('needBloodTitle')}
+                      </h2>
+                      <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 font-medium leading-normal">
+                        {t('needBloodDesc')}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 pt-3.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs sm:text-sm font-black text-red-600">
+                    <span>{t('needBloodBtn')}</span>
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-1.5 transition-transform" />
+                  </div>
+                </div>
+
+                {/* Action 2: FIND DONORS */}
+                <div 
+                  onClick={() => router.push('/find-donors')}
+                  className="p-5 sm:p-7 bg-white dark:bg-zinc-900 rounded-3xl shadow-sm hover:shadow-xl border-2 border-zinc-200/90 dark:border-zinc-800 hover:border-emerald-500 dark:hover:border-emerald-500 transition-all duration-200 cursor-pointer flex flex-col justify-between group active:scale-98"
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-lg shadow-emerald-600/20 group-hover:scale-105 transition-transform">
+                        <Search className="h-6 w-6 sm:h-7 sm:w-7" />
+                      </div>
+                      <span className="text-xs font-black px-3 py-1 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/60 rounded-full">
+                        {t('searchShort')}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h2 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-white">
+                        {t('findDonorsTitle')}
+                      </h2>
+                      <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 font-medium leading-normal">
+                        {t('findDonorsDesc')}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 pt-3.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs sm:text-sm font-black text-emerald-600 dark:text-emerald-400">
+                    <span>{t('findDonorsBtn')}</span>
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-1.5 transition-transform" />
+                  </div>
+                </div>
+              </>
+            )}
 
           </div>
 
