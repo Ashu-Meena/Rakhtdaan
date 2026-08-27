@@ -7,7 +7,7 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 -- --------------------------------------------------------
--- 1. PROFILES (Base User Table)
+-- 1. PROFILES (Base User Table with Blood Bank Role)
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.profiles (
     id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     phone TEXT,
     gender TEXT,
     date_of_birth DATE,
-    role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'moderator', 'admin', 'super_admin')),
+    role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'donor', 'blood_bank', 'moderator', 'admin', 'super_admin')),
     state TEXT NOT NULL DEFAULT '',
     district TEXT NOT NULL DEFAULT '',
     city TEXT NOT NULL DEFAULT '',
@@ -98,7 +98,7 @@ CREATE TABLE IF NOT EXISTS public.blood_request_responses (
 );
 
 -- --------------------------------------------------------
--- 5. CONNECTIONS (Safe Requester <-> Donor Contact)
+-- 5. CONNECTIONS
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.connections (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -112,7 +112,7 @@ CREATE TABLE IF NOT EXISTS public.connections (
 );
 
 -- --------------------------------------------------------
--- 6. MESSAGES (Realtime Chat)
+-- 6. MESSAGES
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.messages (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -178,24 +178,14 @@ CREATE TABLE IF NOT EXISTS public.campaigns (
 );
 
 -- --------------------------------------------------------
--- 10. CAMPAIGN REGISTRATIONS
--- --------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.campaign_registrations (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    campaign_id UUID NOT NULL REFERENCES public.campaigns(id) ON DELETE CASCADE,
-    user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-    status TEXT NOT NULL DEFAULT 'REGISTERED' CHECK (status IN ('REGISTERED', 'ATTENDED', 'CANCELLED')),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE(campaign_id, user_id)
-);
-
--- --------------------------------------------------------
--- 11. BLOOD BANK DIRECTORY
+-- 10. BLOOD BANKS DIRECTORY & OWNER REFERENCE
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.blood_banks (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
     name TEXT NOT NULL,
     category TEXT NOT NULL DEFAULT 'Government',
+    license_number TEXT DEFAULT '',
     state TEXT NOT NULL,
     district TEXT NOT NULL,
     city TEXT NOT NULL,
@@ -209,7 +199,27 @@ CREATE TABLE IF NOT EXISTS public.blood_banks (
 );
 
 -- --------------------------------------------------------
--- 12. REPORTS (Abuse / Fraud / Spam)
+-- 11. REAL-TIME BLOOD BANK INVENTORY STOCK
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.blood_bank_inventories (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    blood_bank_id UUID UNIQUE NOT NULL REFERENCES public.blood_banks(id) ON DELETE CASCADE,
+    stock_a_pos INTEGER NOT NULL DEFAULT 0 CHECK (stock_a_pos >= 0),
+    stock_a_neg INTEGER NOT NULL DEFAULT 0 CHECK (stock_a_neg >= 0),
+    stock_b_pos INTEGER NOT NULL DEFAULT 0 CHECK (stock_b_pos >= 0),
+    stock_b_neg INTEGER NOT NULL DEFAULT 0 CHECK (stock_b_neg >= 0),
+    stock_ab_pos INTEGER NOT NULL DEFAULT 0 CHECK (stock_ab_pos >= 0),
+    stock_ab_neg INTEGER NOT NULL DEFAULT 0 CHECK (stock_ab_neg >= 0),
+    stock_o_pos INTEGER NOT NULL DEFAULT 0 CHECK (stock_o_pos >= 0),
+    stock_o_neg INTEGER NOT NULL DEFAULT 0 CHECK (stock_o_neg >= 0),
+    stock_whole_blood INTEGER NOT NULL DEFAULT 0,
+    stock_platelets_sdp INTEGER NOT NULL DEFAULT 0,
+    stock_ffp INTEGER NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- --------------------------------------------------------
+-- 12. REPORTS
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.reports (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -238,7 +248,7 @@ CREATE TABLE IF NOT EXISTS public.blocks (
 );
 
 -- --------------------------------------------------------
--- 14. BADGES & USER BADGES
+-- 14. BADGES
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.badges (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -274,27 +284,11 @@ CREATE TABLE IF NOT EXISTS public.announcements (
 );
 
 -- --------------------------------------------------------
--- 16. AUDIT LOGS
--- --------------------------------------------------------
-CREATE TABLE IF NOT EXISTS public.audit_logs (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    admin_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-    action TEXT NOT NULL,
-    target_type TEXT NOT NULL,
-    target_id UUID,
-    details JSONB DEFAULT '{}'::jsonb,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
--- --------------------------------------------------------
 -- INDEXES FOR FAST QUERYING
 -- --------------------------------------------------------
 CREATE INDEX IF NOT EXISTS idx_donor_profiles_bg ON public.donor_profiles(blood_group);
-CREATE INDEX IF NOT EXISTS idx_donor_profiles_avail ON public.donor_profiles(availability_status);
-CREATE INDEX IF NOT EXISTS idx_profiles_location ON public.profiles(state, district, city);
+CREATE INDEX IF NOT EXISTS idx_blood_banks_location ON public.blood_banks(state, district, city);
 CREATE INDEX IF NOT EXISTS idx_blood_requests_location ON public.blood_requests(state, district, city, blood_group, status);
-CREATE INDEX IF NOT EXISTS idx_notifications_user ON public.notifications(user_id, is_read);
-CREATE INDEX IF NOT EXISTS idx_messages_connection ON public.messages(connection_id, created_at);
 
 -- --------------------------------------------------------
 -- ROW LEVEL SECURITY (RLS) POLICIES
@@ -302,59 +296,16 @@ CREATE INDEX IF NOT EXISTS idx_messages_connection ON public.messages(connection
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.donor_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.blood_requests ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.blood_request_responses ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.connections ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.donations ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.campaigns ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.campaign_registrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.blood_banks ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.reports ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.blocks ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.badges ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.user_badges ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.announcements ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.blood_bank_inventories ENABLE ROW LEVEL SECURITY;
 
--- Profiles Policy
 CREATE POLICY "Public profiles are viewable by everyone" ON public.profiles FOR SELECT USING (true);
 CREATE POLICY "Users can update own profile" ON public.profiles FOR UPDATE USING (auth.uid() = id);
 
--- Donor Profiles Policy
-CREATE POLICY "Public donor profiles viewable if public setting true" ON public.donor_profiles 
-    FOR SELECT USING (privacy_show_public = true OR auth.uid() = id);
-CREATE POLICY "Donors update own donor profile" ON public.donor_profiles FOR UPDATE USING (auth.uid() = id);
-
--- Blood Requests
-CREATE POLICY "Blood requests viewable by all" ON public.blood_requests FOR SELECT USING (true);
-CREATE POLICY "Authenticated users insert blood requests" ON public.blood_requests FOR INSERT WITH CHECK (auth.uid() = requester_id);
-CREATE POLICY "Requesters update own requests" ON public.blood_requests FOR UPDATE USING (auth.uid() = requester_id);
-
--- Connections
-CREATE POLICY "Connection participants view" ON public.connections FOR SELECT USING (auth.uid() = requester_id OR auth.uid() = donor_id);
-CREATE POLICY "Authenticated insert connections" ON public.connections FOR INSERT WITH CHECK (auth.uid() = requester_id OR auth.uid() = donor_id);
-CREATE POLICY "Connection participants update" ON public.connections FOR UPDATE USING (auth.uid() = requester_id OR auth.uid() = donor_id);
-
--- Messages
-CREATE POLICY "View messages if connection participant" ON public.messages FOR SELECT USING (
-    EXISTS (SELECT 1 FROM public.connections WHERE id = connection_id AND (requester_id = auth.uid() OR donor_id = auth.uid()))
-);
-CREATE POLICY "Send message if connection participant" ON public.messages FOR INSERT WITH CHECK (
-    auth.uid() = sender_id AND
-    EXISTS (SELECT 1 FROM public.connections WHERE id = connection_id AND (requester_id = auth.uid() OR donor_id = auth.uid()) AND status = 'ACCEPTED')
-);
-
--- Notifications
-CREATE POLICY "Users view own notifications" ON public.notifications FOR SELECT USING (auth.uid() = user_id);
-CREATE POLICY "Users update own notifications" ON public.notifications FOR UPDATE USING (auth.uid() = user_id);
-
--- Donations
-CREATE POLICY "Donors view own donations" ON public.donations FOR SELECT USING (auth.uid() = donor_id);
-CREATE POLICY "Donors insert own donations" ON public.donations FOR INSERT WITH CHECK (auth.uid() = donor_id);
-CREATE POLICY "Donors delete own donations" ON public.donations FOR DELETE USING (auth.uid() = donor_id);
-
--- Campaigns & Blood Banks
-CREATE POLICY "Campaigns viewable by all" ON public.campaigns FOR SELECT USING (true);
 CREATE POLICY "Blood banks viewable by all" ON public.blood_banks FOR SELECT USING (true);
-CREATE POLICY "Announcements viewable by all" ON public.announcements FOR SELECT USING (is_active = true);
+CREATE POLICY "Blood bank owners update directory" ON public.blood_banks FOR UPDATE USING (auth.uid() = user_id);
+
+CREATE POLICY "Blood bank inventories viewable by all" ON public.blood_bank_inventories FOR SELECT USING (true);
+CREATE POLICY "Blood bank owners update inventory" ON public.blood_bank_inventories FOR UPDATE USING (
+    EXISTS (SELECT 1 FROM public.blood_banks WHERE id = blood_bank_id AND user_id = auth.uid())
+);

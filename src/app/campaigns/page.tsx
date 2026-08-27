@@ -1,0 +1,178 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Calendar, MapPin, Clock, Building2, CheckCircle2, UserPlus, Droplet } from 'lucide-react';
+import { useAuth } from '@/lib/auth-context';
+import { formatDate } from '@/lib/utils';
+import { Badge } from '@/components/ui/Badge';
+import { Modal } from '@/components/ui/Modal';
+import { BloodGroup, BLOOD_GROUPS } from '@/lib/constants';
+import { Campaign } from '@/types/database';
+
+export default function CampaignsPage() {
+  const { campaigns, user, donorProfile } = useAuth();
+  
+  const [selectedCampaign, setSelectedCampaign] = useState<Campaign | null>(null);
+  const [registeredIds, setRegisteredIds] = useState<string[]>([]);
+  const [regName, setRegName] = useState(user?.full_name || '');
+  const [regPhone, setRegPhone] = useState(user?.phone || '');
+  const [regGroup, setRegGroup] = useState<BloodGroup>(donorProfile?.blood_group || 'O+');
+  const [successMsg, setSuccessMsg] = useState(false);
+
+  const handleOpenRegister = (c: Campaign) => {
+    setSelectedCampaign(c);
+    setRegName(user?.full_name || '');
+    setRegPhone(user?.phone || '');
+    setRegGroup(donorProfile?.blood_group || 'O+');
+    setSuccessMsg(false);
+  };
+
+  const handleRegisterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedCampaign) return;
+    
+    setRegisteredIds(prev => [...prev, selectedCampaign.id]);
+    setSuccessMsg(true);
+    setTimeout(() => {
+      setSelectedCampaign(null);
+      setSuccessMsg(false);
+    }, 1800);
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <div className="space-y-2">
+        <h1 className="text-3xl font-black text-zinc-900 dark:text-white flex items-center gap-2.5">
+          <Calendar className="h-8 w-8 text-red-600" />
+          Voluntary Blood Donation Drives
+        </h1>
+        <p className="text-sm text-zinc-500 max-w-2xl">
+          Join community blood donation drives across major cities. Safe, hygienic, and medically supervised by licensed blood banks.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {campaigns.map((c) => {
+          const isRegistered = registeredIds.includes(c.id);
+          const totalCount = (c.registration_count || 0) + (isRegistered ? 1 : 0);
+
+          return (
+            <div key={c.id} className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-xs space-y-4 p-6 flex flex-col justify-between">
+              <div className="space-y-3">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <Badge variant={c.status === 'UPCOMING' ? 'info' : 'success'}>{c.status}</Badge>
+                    <h3 className="text-xl font-black text-zinc-900 dark:text-white mt-2">{c.title}</h3>
+                  </div>
+                  <span className="px-3 py-1 bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300 font-extrabold text-xs rounded-xl">
+                    {formatDate(c.drive_date)}
+                  </span>
+                </div>
+
+                <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">{c.description}</p>
+
+                <div className="space-y-2 text-xs text-zinc-500 pt-2 border-t border-zinc-100 dark:border-zinc-800">
+                  <p className="flex items-center gap-1.5 font-semibold text-zinc-700 dark:text-zinc-300">
+                    <MapPin className="h-4 w-4 text-red-500 shrink-0" /> {c.venue}, {c.city}, {c.state}
+                  </p>
+                  <p className="flex items-center gap-1.5">
+                    <Clock className="h-4 w-4 text-zinc-400 shrink-0" /> Timings: {c.start_time} - {c.end_time}
+                  </p>
+                  <p className="flex items-center gap-1.5">
+                    <Building2 className="h-4 w-4 text-zinc-400 shrink-0" /> Organizer: {c.organizer_name}
+                  </p>
+                </div>
+              </div>
+
+              <div className="pt-3 flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800 mt-2">
+                <span className="text-xs font-bold text-zinc-500 flex items-center gap-1">
+                  <Droplet className="h-3.5 w-3.5 text-red-500" />
+                  {totalCount} Registered Donors
+                </span>
+                
+                {isRegistered ? (
+                  <span className="px-4 py-2 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-black text-xs rounded-xl flex items-center gap-1.5 border border-emerald-300 dark:border-emerald-800">
+                    <CheckCircle2 className="h-4 w-4" /> Registered
+                  </span>
+                ) : (
+                  <button 
+                    onClick={() => handleOpenRegister(c)}
+                    className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition-colors"
+                  >
+                    <UserPlus className="h-3.5 w-3.5" /> Register Interest
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Registration Modal */}
+      <Modal 
+        isOpen={Boolean(selectedCampaign)} 
+        onClose={() => setSelectedCampaign(null)} 
+        title={selectedCampaign ? `Register for ${selectedCampaign.title}` : 'Drive Registration'}
+        description="Pledge your participation. We will send you schedule reminders."
+      >
+        {successMsg ? (
+          <div className="p-6 text-center space-y-3">
+            <div className="h-12 w-12 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center mx-auto">
+              <CheckCircle2 className="h-6 w-6" />
+            </div>
+            <h4 className="text-base font-black text-zinc-900 dark:text-white">Registration Confirmed!</h4>
+            <p className="text-xs text-zinc-500">Thank you for pledging to save lives at this voluntary donation camp.</p>
+          </div>
+        ) : (
+          <form onSubmit={handleRegisterSubmit} className="space-y-3.5 text-xs">
+            <div className="space-y-1">
+              <label className="block font-black text-zinc-700 dark:text-zinc-300">Your Full Name</label>
+              <input
+                type="text"
+                required
+                placeholder="Enter your name"
+                value={regName}
+                onChange={(e) => setRegName(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 font-bold"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block font-black text-zinc-700 dark:text-zinc-300">Mobile Phone</label>
+              <input
+                type="tel"
+                required
+                placeholder="+91 98765 43210"
+                value={regPhone}
+                onChange={(e) => setRegPhone(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 font-bold"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block font-black text-zinc-700 dark:text-zinc-300">Blood Group</label>
+              <select
+                value={regGroup}
+                onChange={(e) => setRegGroup(e.target.value as BloodGroup)}
+                className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 font-bold"
+              >
+                {BLOOD_GROUPS.map(bg => (
+                  <option key={bg} value={bg}>{bg}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="pt-2">
+              <button
+                type="submit"
+                className="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white font-black text-xs rounded-xl shadow-md transition-colors"
+              >
+                Confirm Participation
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
+    </div>
+  );
+}

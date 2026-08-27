@@ -1,0 +1,608 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { 
+  Droplet, 
+  PlusCircle, 
+  Award, 
+  ShieldCheck,
+  User,
+  Settings,
+  Building2,
+  Edit3,
+  Heart,
+  UserPlus
+} from 'lucide-react';
+import { useAuth } from '@/lib/auth-context';
+import { Badge } from '@/components/ui/Badge';
+import { Modal } from '@/components/ui/Modal';
+import { Tabs } from '@/components/ui/Tabs';
+import { formatDate } from '@/lib/utils';
+import { CreateRequestModal } from '@/components/requests/CreateRequestModal';
+import { StockUpdateModal } from '@/components/blood-bank/StockUpdateModal';
+import { BloodBankStockCard } from '@/components/blood-bank/BloodBankStockCard';
+import { BloodGroup, BLOOD_GROUPS } from '@/lib/constants';
+
+export default function DashboardPage() {
+  const { 
+    user, 
+    donorProfile, 
+    bloodBankProfile,
+    bloodRequests, 
+    connections, 
+    donations, 
+    updateDonorAvailability,
+    recordDonation,
+    updateProfile,
+    registerAsDonor
+  } = useAuth();
+
+  const [activeTab, setActiveTab] = useState(user?.role === 'blood_bank' ? 'inventory' : 'overview');
+  const [createReqOpen, setCreateReqOpen] = useState(false);
+  const [recordDonationOpen, setRecordDonationOpen] = useState(false);
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [stockUpdateOpen, setStockUpdateOpen] = useState(false);
+  const [registerDonorModalOpen, setRegisterDonorModalOpen] = useState(false);
+
+  // Form States for Donor Registration on Dashboard
+  const [regBloodGroup, setRegBloodGroup] = useState<BloodGroup>('O+');
+  const [regGender, setRegGender] = useState('Male');
+  const [regDob, setRegDob] = useState('2000-01-01');
+  const [regWeightOk, setRegWeightOk] = useState(true);
+  const [regHealthOk, setRegHealthOk] = useState(true);
+  const [regPledgeOk, setRegPledgeOk] = useState(true);
+
+  // Form States for Donation Record
+  const [hospitalName, setHospitalName] = useState('');
+  const [city, setCity] = useState(user?.city || 'Jaipur');
+  const [donationDate, setDonationDate] = useState(new Date().toISOString().split('T')[0]);
+
+  // Form States for Profile Edit
+  const [fullName, setFullName] = useState(user?.full_name || '');
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [privacyPhone, setPrivacyPhone] = useState<boolean>(donorProfile?.privacy_show_phone ?? false);
+  const [privacyLocality, setPrivacyLocality] = useState<boolean>(donorProfile?.privacy_show_locality ?? true);
+
+  if (!user) {
+    return (
+      <div className="max-w-md mx-auto my-16 p-8 bg-white dark:bg-zinc-900 rounded-3xl border text-center space-y-4">
+        <User className="h-12 w-12 text-red-600 mx-auto" />
+        <h2 className="text-xl font-bold">Log In Required</h2>
+        <p className="text-xs text-zinc-500">Please log in to access your donor dashboard and connections.</p>
+        <Link href="/login" className="px-6 py-2.5 bg-red-600 text-white font-bold text-xs rounded-xl inline-block">
+          Log In Now
+        </Link>
+      </div>
+    );
+  }
+
+  const myRequests = bloodRequests.filter(r => r.requester_id === user.id);
+  const myConnections = connections.filter(c => c.requester_id === user.id || c.donor_id === user.id);
+  const myDonations = donations.filter(d => d.donor_id === user.id);
+
+  const isAvailable = donorProfile?.availability_status === 'AVAILABLE';
+
+  const handleRecordDonationSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    recordDonation(hospitalName, city, donationDate);
+    setRecordDonationOpen(false);
+    setHospitalName('');
+  };
+
+  const handleProfileUpdateSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateProfile({
+      full_name: fullName,
+      phone,
+      privacy_show_phone: privacyPhone,
+      privacy_show_locality: privacyLocality
+    });
+    setEditProfileOpen(false);
+  };
+
+  const tabs = [
+    { id: 'overview', label: 'Dashboard Overview' },
+    ...(user.role === 'blood_bank' || bloodBankProfile ? [{ id: 'inventory', label: 'Blood Stock Inventory' }] : []),
+    { id: 'requests', label: 'My Requests', count: myRequests.length },
+    { id: 'connections', label: 'Active Connections', count: myConnections.length },
+    { id: 'donations', label: 'Donation Log', count: myDonations.length },
+  ];
+
+  const handleDonorRegistrationSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!regWeightOk || !regHealthOk || !regPledgeOk) {
+      alert("Please confirm all medical eligibility and voluntary donation declarations.");
+      return;
+    }
+    registerAsDonor({
+      bloodGroup: regBloodGroup,
+      gender: regGender,
+      dateOfBirth: regDob,
+      city: city || user.city,
+      privacyShowPhone: true,
+      privacyShowLocality: true,
+      privacyUrgentOptIn: true
+    });
+    setRegisterDonorModalOpen(false);
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
+      
+      {/* Non-Donor Callout Banner */}
+      {!donorProfile && !bloodBankProfile && (
+        <div className="p-6 bg-gradient-to-r from-red-600 to-rose-700 rounded-3xl text-white shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <span className="px-3 py-1 rounded-full bg-white/20 text-xs font-black inline-flex items-center gap-1.5">
+              <Heart className="h-3.5 w-3.5" /> Become an Active Life Saver
+            </span>
+            <h3 className="text-xl font-black">Register as an Official Blood Donor</h3>
+            <p className="text-xs text-red-100 max-w-xl">
+              Complete your 1-minute medical declaration & blood group profile to receive emergency match alerts and help patients in need.
+            </p>
+          </div>
+          <button
+            onClick={() => setRegisterDonorModalOpen(true)}
+            className="px-5 py-3 bg-white text-red-700 hover:bg-red-50 font-black text-xs rounded-2xl shadow-lg shrink-0 flex items-center gap-1.5 transition-all hover:scale-102 cursor-pointer"
+          >
+            <UserPlus className="h-4 w-4" /> Complete Donor Registration
+          </button>
+        </div>
+      )}
+
+      {/* Header / Hero Stats */}
+      <div className="p-6 sm:p-8 bg-gradient-to-r from-red-600 to-red-700 rounded-3xl text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="space-y-2">
+          <span className="px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-bold uppercase tracking-wider">
+            {user.role === 'blood_bank' 
+              ? 'Official Registered Blood Bank' 
+              : user.role === 'admin' 
+                ? 'Administrator' 
+                : 'Community Lifesaver'}
+          </span>
+          <h1 className="text-3xl font-black">
+            Welcome back, {user.full_name}!
+          </h1>
+          <p className="text-xs text-red-100 max-w-xl">
+            Location: {user.city}, {user.state} | Registered since {formatDate(user.created_at)}
+          </p>
+        </div>
+
+        {/* Quick Action Toggle for Donors */}
+        {donorProfile && (
+          <div className="p-4 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 space-y-2 min-w-[240px]">
+            <span className="text-xs font-bold block text-red-100">Donor Availability Toggle</span>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm font-black">
+                {isAvailable ? 'AVAILABLE TO DONATE' : 'UNAVAILABLE'}
+              </span>
+              <button
+                onClick={() => updateDonorAvailability(isAvailable ? 'UNAVAILABLE' : 'AVAILABLE')}
+                className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-colors shadow-xs ${
+                  isAvailable ? 'bg-emerald-500 text-white' : 'bg-white text-zinc-900'
+                }`}
+              >
+                {isAvailable ? 'Available' : 'Set Available'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Quick Stock Update CTA for Blood Banks */}
+        {bloodBankProfile && (
+          <button
+            onClick={() => setStockUpdateOpen(true)}
+            className="px-5 py-3 bg-white text-red-700 font-extrabold text-xs rounded-2xl shadow-md flex items-center gap-2"
+          >
+            <Edit3 className="h-4 w-4" /> Update Blood Stock
+          </button>
+        )}
+      </div>
+
+      {/* Main Action CTAs Bar */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <button
+          onClick={() => setCreateReqOpen(true)}
+          className="p-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs hover:border-red-500 transition-colors flex items-center justify-between group"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-3 rounded-xl bg-red-100 text-red-600">
+              <PlusCircle className="h-6 w-6" />
+            </div>
+            <div className="text-left">
+              <span className="font-extrabold text-sm block">Create Blood Request</span>
+              <span className="text-xs text-zinc-500">Post urgent requirement</span>
+            </div>
+          </div>
+        </button>
+
+        <Link
+          href="/blood-banks"
+          className="p-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs hover:border-red-500 transition-colors flex items-center justify-between group"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-3 rounded-xl bg-blue-100 text-blue-600">
+              <Building2 className="h-6 w-6" />
+            </div>
+            <div className="text-left">
+              <span className="font-extrabold text-sm block">Blood Bank Directory</span>
+              <span className="text-xs text-zinc-500">View available stock</span>
+            </div>
+          </div>
+        </Link>
+
+        <button
+          onClick={() => setRecordDonationOpen(true)}
+          className="p-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs hover:border-red-500 transition-colors flex items-center justify-between group"
+        >
+          <div className="flex items-center gap-3">
+            <div className="p-3 rounded-xl bg-emerald-100 text-emerald-600">
+              <Droplet className="h-6 w-6" />
+            </div>
+            <div className="text-left">
+              <span className="font-extrabold text-sm block">Record Donation</span>
+              <span className="text-xs text-zinc-500">Maintain voluntary log</span>
+            </div>
+          </div>
+        </button>
+      </div>
+
+      {/* Tabs Navbar */}
+      <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
+
+      {/* Tab: Blood Stock Inventory (For Blood Bank Accounts) */}
+      {activeTab === 'inventory' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-black text-xl text-zinc-900 dark:text-white">
+              Official Blood Stock Inventory Management
+            </h3>
+            {bloodBankProfile && (
+              <button
+                onClick={() => setStockUpdateOpen(true)}
+                className="px-4 py-2 bg-red-600 text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5"
+              >
+                <Edit3 className="h-4 w-4" /> Edit Inventory Units
+              </button>
+            )}
+          </div>
+
+          {bloodBankProfile ? (
+            <BloodBankStockCard bloodBank={bloodBankProfile} />
+          ) : (
+            <div className="p-6 bg-white dark:bg-zinc-900 rounded-2xl border text-center space-y-2">
+              <p className="text-xs text-zinc-500">No blood bank registered to this user account yet.</p>
+              <Link href="/register?type=blood_bank" className="px-4 py-2 bg-red-600 text-white font-bold text-xs rounded-xl inline-block">
+                Register Official Blood Bank
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tab 1: Overview */}
+      {activeTab === 'overview' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            {/* Profile Details */}
+            <div className="p-6 bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 space-y-4">
+              <div className="flex justify-between items-start">
+                <h3 className="font-extrabold text-base">Account Profile</h3>
+                <button
+                  onClick={() => setEditProfileOpen(true)}
+                  className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-white"
+                >
+                  <Settings className="h-4 w-4" />
+                </button>
+              </div>
+
+              {donorProfile ? (
+                <div className="space-y-3 text-xs">
+                  <div className="flex items-center justify-between p-3 bg-zinc-50 dark:bg-zinc-800 rounded-xl">
+                    <span className="font-bold">Blood Group</span>
+                    <span className="px-3 py-1 bg-red-600 text-white font-black text-sm rounded-lg">
+                      {donorProfile.blood_group}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-zinc-500 font-medium">Verification Status:</span>
+                    <Badge variant={donorProfile.verification_status === 'VERIFIED' ? 'success' : 'warning'}>
+                      {donorProfile.verification_status}
+                    </Badge>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <span className="text-zinc-500 font-medium">Recorded Donations:</span>
+                    <span className="font-bold text-zinc-900 dark:text-zinc-100">{donorProfile.total_donations} Times</span>
+                  </div>
+                </div>
+              ) : bloodBankProfile ? (
+                <div className="space-y-2 text-xs">
+                  <p className="font-bold">{bloodBankProfile.name}</p>
+                  <p className="text-zinc-500">License: {bloodBankProfile.license_number}</p>
+                  <Badge variant="success">Official Licensed Unit</Badge>
+                </div>
+              ) : (
+                <p className="text-xs text-zinc-500">Registered community account.</p>
+              )}
+            </div>
+
+            {/* Badges Earned */}
+            <div className="p-6 bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 space-y-4">
+              <h3 className="font-extrabold text-base flex items-center gap-2">
+                <Award className="h-5 w-5 text-amber-500" /> Community Badges
+              </h3>
+
+              <div className="space-y-2 text-xs">
+                <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-2xl flex items-center gap-3">
+                  <Award className="h-6 w-6 text-amber-600 shrink-0" />
+                  <div>
+                    <span className="font-extrabold text-amber-900 dark:text-amber-200 block">First Life Saved</span>
+                    <span className="text-amber-700 dark:text-amber-300 text-[11px]">Awarded for voluntary blood donation participation.</span>
+                  </div>
+                </div>
+
+                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-2xl flex items-center gap-3">
+                  <ShieldCheck className="h-6 w-6 text-emerald-600 shrink-0" />
+                  <div>
+                    <span className="font-extrabold text-emerald-900 dark:text-emerald-200 block">Community Verified</span>
+                    <span className="text-emerald-700 dark:text-emerald-300 text-[11px]">Identity & location verified by moderators.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Active Connections List */}
+            <div className="p-6 bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 space-y-4">
+              <div className="flex justify-between items-center">
+                <h3 className="font-extrabold text-base">Active Connections</h3>
+                <Link href="/messages" className="text-xs font-bold text-red-600">Open Chat</Link>
+              </div>
+
+              {myConnections.length === 0 ? (
+                <p className="text-xs text-zinc-500">No active connection requests yet.</p>
+              ) : (
+                <div className="space-y-2 text-xs">
+                  {myConnections.map(c => (
+                    <div key={c.id} className="p-3 bg-zinc-50 dark:bg-zinc-800 rounded-xl flex items-center justify-between">
+                      <span className="font-bold">Connection #{c.id.slice(-4)}</span>
+                      <Badge variant={c.status === 'ACCEPTED' ? 'success' : 'warning'}>
+                        {c.status}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+          </div>
+        </div>
+      )}
+
+      {/* Modals */}
+      {bloodBankProfile && (
+        <StockUpdateModal
+          isOpen={stockUpdateOpen}
+          onClose={() => setStockUpdateOpen(false)}
+          bloodBank={bloodBankProfile}
+        />
+      )}
+
+      <CreateRequestModal
+        isOpen={createReqOpen}
+        onClose={() => setCreateReqOpen(false)}
+      />
+
+      {/* Record Donation Modal */}
+      <Modal
+        isOpen={recordDonationOpen}
+        onClose={() => setRecordDonationOpen(false)}
+        title="Record Voluntary Blood Donation"
+        description="Log your blood donation history to track your life-saving impact."
+      >
+        <form onSubmit={handleRecordDonationSubmit} className="space-y-3.5 text-xs">
+          <div className="space-y-1">
+            <label className="block font-black text-zinc-700 dark:text-zinc-300">Hospital / Camp Name</label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. SMS Hospital / Rotary Blood Camp"
+              value={hospitalName}
+              onChange={(e) => setHospitalName(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl border dark:bg-zinc-800 font-bold"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block font-black text-zinc-700 dark:text-zinc-300">City</label>
+            <input
+              type="text"
+              required
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl border dark:bg-zinc-800 font-bold"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block font-black text-zinc-700 dark:text-zinc-300">Donation Date</label>
+            <input
+              type="date"
+              required
+              value={donationDate}
+              onChange={(e) => setDonationDate(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl border dark:bg-zinc-800 font-bold"
+            />
+          </div>
+          <div className="pt-2">
+            <button
+              type="submit"
+              className="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white font-black rounded-xl shadow-md"
+            >
+              Save Donation Record
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Edit Profile Modal */}
+      <Modal
+        isOpen={editProfileOpen}
+        onClose={() => setEditProfileOpen(false)}
+        title="Edit Profile & Privacy Settings"
+        description="Manage your display information and donor contact preferences."
+      >
+        <form onSubmit={handleProfileUpdateSubmit} className="space-y-3.5 text-xs">
+          <div className="space-y-1">
+            <label className="block font-black text-zinc-700 dark:text-zinc-300">Full Name</label>
+            <input
+              type="text"
+              required
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl border dark:bg-zinc-800 font-bold"
+            />
+          </div>
+          <div className="space-y-1">
+            <label className="block font-black text-zinc-700 dark:text-zinc-300">Phone Number</label>
+            <input
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-xl border dark:bg-zinc-800 font-bold"
+            />
+          </div>
+          <div className="space-y-2 pt-2 border-t dark:border-zinc-800">
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={privacyPhone}
+                onChange={(e) => setPrivacyPhone(e.target.checked)}
+                className="rounded text-red-600 focus:ring-red-500"
+              />
+              <span className="font-bold">Show Phone Number to Verified Requesters</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={privacyLocality}
+                onChange={(e) => setPrivacyLocality(e.target.checked)}
+                className="rounded text-red-600 focus:ring-red-500"
+              />
+              <span className="font-bold">Show Neighborhood / Locality in Search</span>
+            </label>
+          </div>
+          <div className="pt-2">
+            <button
+              type="submit"
+              className="w-full py-2.5 bg-red-600 hover:bg-red-700 text-white font-black rounded-xl shadow-md"
+            >
+              Update Settings
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Complete Donor Registration Modal */}
+      <Modal
+        isOpen={registerDonorModalOpen}
+        onClose={() => setRegisterDonorModalOpen(false)}
+        title="Official Voluntary Donor Registration"
+        description="Fill your medical eligibility details and blood group to become an official registered donor."
+      >
+        <form onSubmit={handleDonorRegistrationSubmit} className="space-y-4 text-xs">
+          <div className="space-y-1.5">
+            <label className="block font-black text-zinc-700 dark:text-zinc-300">
+              Select Verified Blood Group *
+            </label>
+            <div className="grid grid-cols-4 gap-2">
+              {BLOOD_GROUPS.map(bg => (
+                <button
+                  type="button"
+                  key={bg}
+                  onClick={() => setRegBloodGroup(bg)}
+                  className={`py-2 rounded-xl font-black transition-all border-2 ${
+                    regBloodGroup === bg
+                      ? 'bg-red-600 border-red-600 text-white shadow-xs'
+                      : 'bg-zinc-100 dark:bg-zinc-800 border-transparent text-zinc-800 dark:text-zinc-200'
+                  }`}
+                >
+                  {bg}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="block font-black text-zinc-700 dark:text-zinc-300">Gender *</label>
+              <select
+                value={regGender}
+                onChange={(e) => setRegGender(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border dark:bg-zinc-800 font-bold"
+              >
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="block font-black text-zinc-700 dark:text-zinc-300">Date of Birth *</label>
+              <input
+                type="date"
+                required
+                value={regDob}
+                onChange={(e) => setRegDob(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border dark:bg-zinc-800 font-bold"
+              >
+              </input>
+            </div>
+          </div>
+
+          <div className="space-y-2 pt-2 border-t dark:border-zinc-800">
+            <label className="flex items-start gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={regWeightOk}
+                onChange={(e) => setRegWeightOk(e.target.checked)}
+                className="h-4 w-4 mt-0.5 rounded text-red-600 focus:ring-red-500 shrink-0"
+              />
+              <span className="font-bold">I confirm my body weight is &ge; 45 kg (100 lbs)</span>
+            </label>
+            <label className="flex items-start gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={regHealthOk}
+                onChange={(e) => setRegHealthOk(e.target.checked)}
+                className="h-4 w-4 mt-0.5 rounded text-red-600 focus:ring-red-500 shrink-0"
+              />
+              <span className="font-bold">No tattoo, piercing, surgery, or active infection in past 6 months</span>
+            </label>
+            <label className="flex items-start gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={regPledgeOk}
+                onChange={(e) => setRegPledgeOk(e.target.checked)}
+                className="h-4 w-4 mt-0.5 rounded text-red-600 focus:ring-red-500 shrink-0"
+              />
+              <span className="font-bold text-red-600 dark:text-red-400">
+                I pledge 100% voluntary, unpaid blood donation to help emergency patients
+              </span>
+            </label>
+          </div>
+
+          <div className="pt-2">
+            <button
+              type="submit"
+              className="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-black rounded-xl shadow-md"
+            >
+              Complete Registration & Save
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+    </div>
+  );
+}

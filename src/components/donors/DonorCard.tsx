@@ -1,0 +1,141 @@
+'use client';
+
+import React from 'react';
+import { 
+  ShieldCheck, 
+  MapPin, 
+  Clock, 
+  PhoneCall, 
+  MessageCircle, 
+  CheckCircle2
+} from 'lucide-react';
+import { DonorProfile } from '@/types/database';
+import { useLanguage } from '@/lib/language-context';
+
+interface DonorCardProps {
+  donor: DonorProfile;
+  matchScore?: number;
+  matchReasons?: string[];
+}
+
+export function DonorCard({ donor }: DonorCardProps) {
+  const { t } = useLanguage();
+  const profile = donor.profile;
+
+  const rawPhone = profile?.phone || '+91 98765 43210';
+  const cleanPhone = rawPhone.replace(/[^0-9+]/g, '');
+
+  const whatsappMessage = encodeURIComponent(
+    `Namaste ${profile?.full_name || 'Donor'}, I found your voluntary blood donor profile on RakhtDaan for ${donor.blood_group} blood in ${profile?.city || 'the area'}. Are you currently available for emergency blood donation? Thank you!`
+  );
+
+  const whatsappUrl = `https://wa.me/${cleanPhone.replace('+', '')}?text=${whatsappMessage}`;
+
+  return (
+    <div className="bg-white dark:bg-zinc-900 rounded-2xl sm:rounded-3xl border border-zinc-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-xs hover:shadow-md hover:border-red-400 dark:hover:border-red-600 transition-all flex flex-col justify-between relative overflow-hidden">
+      
+      {/* Top Accent Strip */}
+      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-red-600 via-rose-500 to-red-600" />
+
+      <div className="space-y-3 sm:space-y-4">
+        {/* Top Row: Blood Group + Name + Location */}
+        <div className="flex items-start justify-between gap-2.5 pt-1">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            {/* Avatar */}
+            <div className="relative shrink-0">
+              <div className="h-11 w-11 sm:h-14 sm:w-14 rounded-xl sm:rounded-2xl bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300 font-black text-base sm:text-xl flex items-center justify-center border border-red-200 dark:border-red-900 shadow-xs overflow-hidden">
+                {profile?.avatar_url ? (
+                  <img src={profile.avatar_url} alt={profile.full_name} className="h-full w-full object-cover" />
+                ) : (
+                  profile?.full_name ? profile.full_name[0] : 'D'
+                )}
+              </div>
+              {donor.verification_status === 'VERIFIED' && (
+                <div className="absolute -bottom-1 -right-1 bg-emerald-500 text-white rounded-full p-0.5 shadow-xs" title={t('verifiedBadge')}>
+                  <ShieldCheck className="h-3 w-3 sm:h-4 sm:w-4" />
+                </div>
+              )}
+            </div>
+
+            {/* Name and City */}
+            <div>
+              <h3 className="text-sm sm:text-base font-black text-zinc-900 dark:text-zinc-100 flex items-center gap-1 leading-tight">
+                {profile?.full_name || 'Voluntary Donor'}
+              </h3>
+              
+              <p className="text-[11px] sm:text-xs font-bold text-zinc-500 dark:text-zinc-400 flex items-center gap-1 mt-0.5">
+                <MapPin className="h-3 w-3 text-red-500 shrink-0" />
+                <span className="truncate">{profile?.city || 'Jaipur'}, {profile?.state || 'Rajasthan'}</span>
+              </p>
+              
+              {profile?.locality && (
+                <span className="text-[10px] text-zinc-400 block font-medium truncate">
+                  {profile.locality}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Blood Group Badge */}
+          <div className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl sm:rounded-2xl bg-red-600 text-white font-black text-base sm:text-xl shadow-md shadow-red-600/20 shrink-0 flex flex-col items-center leading-none">
+            <span>{donor.blood_group}</span>
+          </div>
+        </div>
+
+        {/* Status Badges */}
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs">
+          {donor.availability_status === 'AVAILABLE' && (
+            <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg sm:rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-extrabold flex items-center gap-1">
+              <CheckCircle2 className="h-3 w-3" />
+              {t('availableToday')}
+            </span>
+          )}
+          {donor.availability_status === 'URGENT_ONLY' && (
+            <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg sm:rounded-xl bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 font-extrabold flex items-center gap-1">
+              <Clock className="h-3 w-3" />
+              {t('urgentOnlyBadge')}
+            </span>
+          )}
+          {donor.verification_status === 'VERIFIED' && (
+            <span className="px-2 py-0.5 sm:px-2 sm:py-1 rounded-lg sm:rounded-xl bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 font-extrabold">
+              ✓ {t('verifiedBadge')}
+            </span>
+          )}
+        </div>
+
+        {/* Bio if available */}
+        {donor.bio && (
+          <p className="text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-300 italic bg-zinc-50 dark:bg-zinc-800/50 p-2 sm:p-2.5 rounded-xl border border-zinc-100 dark:border-zinc-800 line-clamp-2">
+            &ldquo;{donor.bio}&rdquo;
+          </p>
+        )}
+      </div>
+
+      {/* 2 DIRECT ACTION BUTTONS: CALL & WHATSAPP */}
+      <div className="grid grid-cols-2 gap-2 mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-zinc-100 dark:border-zinc-800">
+        
+        {/* Call Button */}
+        <a
+          href={`tel:${cleanPhone}`}
+          className="py-2.5 sm:py-3 px-2 sm:px-3 rounded-xl sm:rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center"
+        >
+          <PhoneCall className="h-3.5 w-3.5 shrink-0" />
+          <span>{t('callDonor')}</span>
+        </a>
+
+        {/* WhatsApp Button */}
+        <a
+          href={whatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="py-2.5 sm:py-3 px-2 sm:px-3 rounded-xl sm:rounded-2xl bg-[#25D366] hover:bg-[#20ba59] active:scale-95 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center"
+        >
+          <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+          <span>{t('chatWhatsApp')}</span>
+        </a>
+
+      </div>
+
+    </div>
+  );
+}

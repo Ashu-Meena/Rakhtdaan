@@ -1,0 +1,191 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Send, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { Connection } from '@/types/database';
+import { useAuth } from '@/lib/auth-context';
+import { formatDateTime } from '@/lib/utils';
+import { Modal } from '@/components/ui/Modal';
+
+export function ChatWindow({ connection }: { connection: Connection }) {
+  const { user, messages, sendMessage, submitReport } = useAuth();
+  const [inputText, setInputText] = useState('');
+  const [reportModalOpen, setReportModalOpen] = useState(false);
+  const [reportCategory, setReportCategory] = useState('Spam / Harassment');
+  const [reportText, setReportText] = useState('');
+  const [reported, setReported] = useState(false);
+
+  const partner = connection.requester_id === user?.id 
+    ? connection.donor 
+    : connection.requester;
+
+  const partnerDonorProfile = connection.donor_profile;
+
+  const connMessages = messages.filter(m => m.connection_id === connection.id);
+
+  const handleSend = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inputText.trim()) return;
+    sendMessage(connection.id, inputText);
+    setInputText('');
+  };
+
+  const handleReport = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!partner) return;
+    submitReport('USER', partner.id, reportCategory, reportText);
+    setReported(true);
+    setTimeout(() => {
+      setReportModalOpen(false);
+      setReported(false);
+    }, 1500);
+  };
+
+  return (
+    <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 flex flex-col h-[500px] overflow-hidden shadow-sm">
+      
+      {/* Header */}
+      <div className="p-4 bg-zinc-50 dark:bg-zinc-800/80 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl bg-red-100 dark:bg-red-950 text-red-600 font-extrabold flex items-center justify-center">
+            {partner?.full_name[0] || 'U'}
+          </div>
+          <div>
+            <h4 className="text-sm font-extrabold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+              {partner?.full_name}
+              {partnerDonorProfile?.blood_group && (
+                <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-black">
+                  {partnerDonorProfile.blood_group}
+                </span>
+              )}
+            </h4>
+            <p className="text-xs text-zinc-500">
+              Location: {partner?.city}, {partner?.state}
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={() => setReportModalOpen(true)}
+          className="p-2 rounded-xl text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 text-xs font-semibold flex items-center gap-1 transition-colors"
+          title="Report User"
+        >
+          <ShieldAlert className="h-4 w-4" />
+          Report
+        </button>
+      </div>
+
+      {/* Safety Notice Strip */}
+      <div className="px-4 py-1.5 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-900 text-[11px] text-amber-800 dark:text-amber-300">
+        Safety First: Never transfer money or financial details. Blood donation is 100% voluntary and free.
+      </div>
+
+      {/* Message Thread */}
+      <div className="flex-1 p-4 overflow-y-auto space-y-3">
+        {connMessages.length === 0 ? (
+          <div className="text-center py-12 text-xs text-zinc-400">
+            Connection established. Say hello to arrange donation logistics!
+          </div>
+        ) : (
+          connMessages.map((msg) => {
+            const isMe = msg.sender_id === user?.id;
+            return (
+              <div
+                key={msg.id}
+                className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
+              >
+                <div className={`max-w-[75%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed ${
+                  isMe
+                    ? 'bg-red-600 text-white rounded-br-none shadow-xs'
+                    : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 rounded-bl-none'
+                }`}>
+                  {msg.content}
+                </div>
+                <span className="text-[10px] text-zinc-400 mt-1 px-1">
+                  {formatDateTime(msg.created_at)}
+                </span>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Input Box */}
+      <form onSubmit={handleSend} className="p-3 border-t border-zinc-200 dark:border-zinc-800 flex items-center gap-2 bg-white dark:bg-zinc-900">
+        <input
+          type="text"
+          placeholder="Type your message..."
+          value={inputText}
+          onChange={(e) => setInputText(e.target.value)}
+          className="flex-1 px-4 py-2.5 text-xs font-medium rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-red-500"
+        />
+        <button
+          type="submit"
+          disabled={!inputText.trim()}
+          className="p-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white transition-colors shadow-xs"
+        >
+          <Send className="h-4 w-4" />
+        </button>
+      </form>
+
+      {/* Report Modal */}
+      <Modal
+        isOpen={reportModalOpen}
+        onClose={() => setReportModalOpen(false)}
+        title="Report Abusive or Fake Activity"
+        description="Help us keep the community safe."
+      >
+        <form onSubmit={handleReport} className="space-y-3 text-xs">
+          <div>
+            <label className="block font-bold text-zinc-700 dark:text-zinc-300 mb-1">Category</label>
+            <select
+              value={reportCategory}
+              onChange={(e) => setReportCategory(e.target.value)}
+              className="w-full p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700"
+            >
+              <option value="Spam / Harassment">Spam / Harassment</option>
+              <option value="Fake Donor / Request">Fake Donor / Request</option>
+              <option value="Demanding Money">Demanding Payment / Money</option>
+              <option value="Inappropriate Behavior">Inappropriate Behavior</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block font-bold text-zinc-700 dark:text-zinc-300 mb-1">Description</label>
+            <textarea
+              required
+              rows={3}
+              placeholder="Provide details about the issue..."
+              value={reportText}
+              onChange={(e) => setReportText(e.target.value)}
+              className="w-full p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700"
+            />
+          </div>
+
+          {reported ? (
+            <div className="p-2.5 bg-emerald-50 text-emerald-700 rounded-xl font-bold flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4" /> Report submitted to moderators!
+            </div>
+          ) : (
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setReportModalOpen(false)}
+                className="px-3 py-1.5 rounded-xl text-zinc-600"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-red-600 text-white font-bold"
+              >
+                Submit Report
+              </button>
+            </div>
+          )}
+        </form>
+      </Modal>
+
+    </div>
+  );
+}

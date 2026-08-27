@@ -1,69 +1,429 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import React, { useState, Suspense } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { 
+  Droplet, 
+  Search, 
+  ArrowRight, 
+  PlusCircle, 
+  Info, 
+  PhoneCall, 
+  Sparkles, 
+  AlertTriangle, 
+  Heart
+} from 'lucide-react';
+import { useAuth } from '@/lib/auth-context';
+import { useLanguage } from '@/lib/language-context';
+import { BLOOD_GROUPS, BLOOD_COMPATIBILITY, BloodGroup, EMERGENCY_HELPLINES } from '@/lib/constants';
+import { RequestCard } from '@/components/requests/RequestCard';
+import { Modal } from '@/components/ui/Modal';
+import { CreateRequestModal } from '@/components/requests/CreateRequestModal';
+
+function HomeContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { bloodRequests } = useAuth();
+  const { t } = useLanguage();
+
+  const [createReqOpen, setCreateReqOpen] = useState(() => searchParams.get('create') === 'true');
+  const [compatModalOpen, setCompatModalOpen] = useState(false);
+  const [selectedBg, setSelectedBg] = useState<BloodGroup>('O+');
+
+  // Urgent & critical requests
+  const urgentRequests = bloodRequests.filter(r => r.urgency === 'CRITICAL' || r.urgency === 'URGENT').slice(0, 3);
+
+  const handleQuickGroupClick = (bg: BloodGroup) => {
+    router.push(`/find-donors?bg=${encodeURIComponent(bg)}`);
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <div className="space-y-10 sm:space-y-16 pb-28 lg:pb-20 bg-[#FAFAFA] dark:bg-zinc-950 min-h-screen">
+      
+      {/* ---------------------------------------------------- */}
+      {/* 1. HERO - SPACIOUS, AIRY & MODERN HEALTHCARE THEME */}
+      {/* ---------------------------------------------------- */}
+      <section className="relative overflow-hidden pt-8 sm:pt-16 pb-10 sm:pb-16 px-4 sm:px-6 lg:px-8 border-b border-zinc-200/60 dark:border-zinc-800/80 bg-gradient-to-b from-white via-rose-50/40 to-[#FAFAFA] dark:from-zinc-900/60 dark:via-zinc-950 dark:to-zinc-950">
+        
+        {/* Soft Background Glow Circles */}
+        <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 bg-red-500/5 dark:bg-red-500/10 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8 relative">
+          
+          {/* Main Title & Subtitle */}
+          <div className="text-center max-w-2xl mx-auto space-y-3">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 bg-red-50/80 dark:bg-red-950/50 border border-red-200/70 dark:border-red-900/50 rounded-full text-xs font-extrabold tracking-wide text-red-600 dark:text-red-400 shadow-xs">
+              <Sparkles className="h-3.5 w-3.5 text-red-500 shrink-0" />
+              <span>{t('freeCommunity')}</span>
+            </div>
+            
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.15] text-zinc-900 dark:text-white">
+              {t('heroTitle')}
+            </h1>
+            
+            <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 font-medium leading-relaxed pt-1">
+              {t('heroSubtitle')}
+            </p>
+          </div>
+
+          {/* 2 PRIMARY ACTION CARDS (Spacious & Clean) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 pt-2">
+            
+            {/* Action 1: NEED BLOOD */}
+            <div 
+              onClick={() => setCreateReqOpen(true)}
+              className="p-5 sm:p-7 bg-white dark:bg-zinc-900 rounded-3xl shadow-sm hover:shadow-xl border-2 border-red-500/80 dark:border-red-500/60 hover:border-red-600 transition-all duration-200 cursor-pointer flex flex-col justify-between group active:scale-98"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-red-600 text-white flex items-center justify-center shadow-lg shadow-red-600/20 group-hover:scale-105 transition-transform">
+                    <PlusCircle className="h-6 w-6 sm:h-7 sm:w-7" />
+                  </div>
+                  <span className="text-xs font-black px-3 py-1 bg-red-50 dark:bg-red-950/70 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/60 rounded-full animate-pulse">
+                    {t('urgencyCritical').split(' ')[0]}
+                  </span>
+                </div>
+
+                <div className="space-y-1.5">
+                  <h2 className="text-xl sm:text-2xl font-black text-red-600 dark:text-red-400">
+                    {t('needBloodTitle')}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 font-medium leading-normal">
+                    {t('needBloodDesc')}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5 pt-3.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs sm:text-sm font-black text-red-600">
+                <span>{t('needBloodBtn')}</span>
+                <ArrowRight className="h-4 w-4 group-hover:translate-x-1.5 transition-transform" />
+              </div>
+            </div>
+
+            {/* Action 2: FIND DONORS */}
+            <div 
+              onClick={() => router.push('/find-donors')}
+              className="p-5 sm:p-7 bg-white dark:bg-zinc-900 rounded-3xl shadow-sm hover:shadow-xl border-2 border-zinc-200/90 dark:border-zinc-800 hover:border-emerald-500 dark:hover:border-emerald-500 transition-all duration-200 cursor-pointer flex flex-col justify-between group active:scale-98"
             >
-              Learning
-            </a>{" "}
-            center.
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-lg shadow-emerald-600/20 group-hover:scale-105 transition-transform">
+                    <Search className="h-6 w-6 sm:h-7 sm:w-7" />
+                  </div>
+                  <span className="text-xs font-black px-3 py-1 bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/60 rounded-full">
+                    {t('searchShort')}
+                  </span>
+                </div>
+
+                <div className="space-y-1.5">
+                  <h2 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-white">
+                    {t('findDonorsTitle')}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 font-medium leading-normal">
+                    {t('findDonorsDesc')}
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5 pt-3.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs sm:text-sm font-black text-emerald-600 dark:text-emerald-400">
+                <span>{t('findDonorsBtn')}</span>
+                <ArrowRight className="h-4 w-4 group-hover:translate-x-1.5 transition-transform" />
+              </div>
+            </div>
+
+          </div>
+
+          {/* Slim Voluntary Donor Banner */}
+          <Link
+            href="/register"
+            className="flex items-center justify-between p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-zinc-900 border border-rose-200/80 dark:border-zinc-800 shadow-xs hover:border-rose-400 active:scale-98 transition-all group"
+          >
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-2xl bg-rose-50 dark:bg-rose-950 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900 flex items-center justify-center font-bold shrink-0">
+                <Heart className="h-5 w-5 fill-current" />
+              </div>
+              <div className="text-left">
+                <span className="text-sm font-black text-zinc-900 dark:text-white block leading-tight">
+                  {t('donateBloodTitle')}
+                </span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium leading-normal">
+                  {t('donateBloodDesc')}
+                </span>
+              </div>
+            </div>
+            <div className="hidden sm:flex items-center gap-1 text-xs font-black text-rose-600 group-hover:translate-x-1 transition-transform">
+              <span>{t('donateBloodBtn')}</span>
+              <ArrowRight className="h-4 w-4" />
+            </div>
+          </Link>
+
+          {/* ---------------------------------------------------- */}
+          {/* QUICK 1-TAP BLOOD GROUP SELECTOR (Clean Spacious Card) */}
+          {/* ---------------------------------------------------- */}
+          <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/80 dark:border-zinc-800 shadow-sm p-5 sm:p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-sm sm:text-base font-black text-zinc-900 dark:text-white flex items-center gap-2">
+                <Droplet className="h-4 w-4 text-red-600 fill-current shrink-0" />
+                {t('selectBloodGroup')}
+              </span>
+              <button
+                onClick={() => setCompatModalOpen(true)}
+                className="text-xs font-bold text-red-600 dark:text-red-400 hover:underline flex items-center gap-1 shrink-0"
+              >
+                <Info className="h-3.5 w-3.5" />
+                <span>{t('whoCanGive')}</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 sm:gap-2.5">
+              {BLOOD_GROUPS.map((bg) => (
+                <button
+                  key={bg}
+                  onClick={() => handleQuickGroupClick(bg)}
+                  className="py-3 sm:py-3.5 px-2 bg-zinc-50 hover:bg-red-50 dark:bg-zinc-800/80 dark:hover:bg-zinc-700 text-zinc-900 dark:text-white hover:text-red-600 font-black text-base sm:text-lg rounded-2xl transition-all shadow-2xs flex flex-col items-center justify-center border border-zinc-200/80 dark:border-zinc-700 hover:border-red-400 active:scale-95"
+                >
+                  <span>{bg}</span>
+                  <span className="text-[10px] text-zinc-400 font-bold hidden sm:inline">{t('searchShort')}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      {/* ---------------------------------------------------- */}
+      {/* 2. EMERGENCY HELPLINES (Spacious & Clean) */}
+      {/* ---------------------------------------------------- */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/80 dark:border-zinc-800 p-5 sm:p-7 shadow-xs space-y-4">
+          <div className="flex items-center justify-between pb-1 border-b border-zinc-100 dark:border-zinc-800">
+            <div>
+              <h2 className="text-base sm:text-lg font-black text-zinc-900 dark:text-white flex items-center gap-2">
+                <PhoneCall className="h-4 w-4 text-red-600 shrink-0" />
+                {t('hotlinesTitle')}
+              </h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                {t('hotlinesDesc')}
+              </p>
+            </div>
+            <span className="hidden sm:inline text-xs font-bold text-zinc-400">24x7 Direct Toll-Free</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 pt-1">
+            {EMERGENCY_HELPLINES.map((h) => (
+              <a
+                key={h.number}
+                href={`tel:${h.number}`}
+                className={`p-4 rounded-2xl ${h.color} flex items-center justify-between shadow-xs transition-transform active:scale-95 hover:scale-101`}
+              >
+                <div>
+                  <span className="text-2xl font-black block leading-tight">{h.number}</span>
+                  <span className="text-xs font-bold block opacity-95">{h.title}</span>
+                  <span className="text-[10px] opacity-80 block">{h.description}</span>
+                </div>
+                <div className="h-10 w-10 rounded-xl bg-white/25 flex items-center justify-center shrink-0">
+                  <PhoneCall className="h-5 w-5" />
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ---------------------------------------------------- */}
+      {/* 3. URGENT BLOOD REQUIREMENTS (Breathable Grid) */}
+      {/* ---------------------------------------------------- */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+        <div className="flex items-center justify-between pb-2 border-b border-zinc-200/80 dark:border-zinc-800">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-5 w-5 text-red-600 animate-pulse shrink-0" />
+            <h2 className="text-lg sm:text-2xl font-black text-zinc-900 dark:text-white">
+              {t('urgentRequestsTitle')}
+            </h2>
+          </div>
+          <Link href="/blood-requests" className="text-xs sm:text-sm font-bold text-red-600 hover:underline flex items-center gap-1">
+            <span>{t('viewAll')}</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+          {urgentRequests.map(req => (
+            <RequestCard key={req.id} request={req} />
+          ))}
+        </div>
+      </section>
+
+      {/* ---------------------------------------------------- */}
+      {/* 4. CLEAN 3-STEP GUIDE (Spacious Cards) */}
+      {/* ---------------------------------------------------- */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/80 dark:border-zinc-800 p-6 sm:p-10 space-y-6 sm:space-y-8 shadow-xs">
+          
+          <div className="text-center max-w-xl mx-auto space-y-1.5">
+            <span className="text-xs font-black text-red-600 uppercase tracking-wider">
+              {t('superEasy')}
+            </span>
+            <h2 className="text-xl sm:text-3xl font-black text-zinc-900 dark:text-white">
+              {t('howItWorks')}
+            </h2>
+            <p className="text-xs sm:text-sm text-zinc-500">
+              {t('howItWorksSub')}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+            
+            <div className="p-5 sm:p-6 bg-zinc-50 dark:bg-zinc-800/40 rounded-2xl border border-zinc-200/70 dark:border-zinc-700/50 flex sm:flex-col items-center sm:text-center gap-4 sm:gap-4">
+              <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-red-100 dark:bg-red-950 text-red-600 font-black text-lg sm:text-xl flex items-center justify-center shrink-0">
+                1
+              </div>
+              <div className="text-left sm:text-center space-y-1">
+                <h3 className="font-black text-sm sm:text-lg text-zinc-900 dark:text-zinc-100">
+                  {t('step1Title')}
+                </h3>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                  {t('step1Desc')}
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 sm:p-6 bg-zinc-50 dark:bg-zinc-800/40 rounded-2xl border border-zinc-200/70 dark:border-zinc-700/50 flex sm:flex-col items-center sm:text-center gap-4 sm:gap-4">
+              <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 font-black text-lg sm:text-xl flex items-center justify-center shrink-0">
+                2
+              </div>
+              <div className="text-left sm:text-center space-y-1">
+                <h3 className="font-black text-sm sm:text-lg text-zinc-900 dark:text-zinc-100">
+                  {t('step2Title')}
+                </h3>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                  {t('step2Desc')}
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 sm:p-6 bg-zinc-50 dark:bg-zinc-800/40 rounded-2xl border border-zinc-200/70 dark:border-zinc-700/50 flex sm:flex-col items-center sm:text-center gap-4 sm:gap-4">
+              <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-blue-100 dark:bg-blue-950 text-blue-600 font-black text-lg sm:text-xl flex items-center justify-center shrink-0">
+                3
+              </div>
+              <div className="text-left sm:text-center space-y-1">
+                <h3 className="font-black text-sm sm:text-lg text-zinc-900 dark:text-zinc-100">
+                  {t('step3Title')}
+                </h3>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                  {t('step3Desc')}
+                </p>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+      {/* ---------------------------------------------------- */}
+      {/* 5. MEDICAL ELIGIBILITY (Calm & Spacious) */}
+      {/* ---------------------------------------------------- */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/80 dark:border-zinc-800 p-5 sm:p-8 space-y-4 sm:space-y-6 shadow-xs">
+          
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base sm:text-xl font-black text-zinc-900 dark:text-white">
+                {t('eligibilityTitle')}
+              </h3>
+              <p className="text-xs sm:text-sm text-zinc-500 mt-0.5">{t('eligibilitySub')}</p>
+            </div>
+            <button
+              onClick={() => setCompatModalOpen(true)}
+              className="text-xs font-black text-red-600 hover:underline flex items-center gap-1.5 px-3.5 py-2 bg-red-50 dark:bg-red-950 rounded-xl"
+            >
+              <Info className="h-4 w-4" />
+              {t('chartBtn')}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 text-xs">
+            <div className="p-3.5 sm:p-4 bg-zinc-50 dark:bg-zinc-800 rounded-2xl space-y-0.5">
+              <span className="font-black text-zinc-900 dark:text-zinc-100 block text-sm sm:text-base">{t('ageLimit')}</span>
+              <span className="text-xs text-zinc-500">{t('ageLabel')}</span>
+            </div>
+            <div className="p-3.5 sm:p-4 bg-zinc-50 dark:bg-zinc-800 rounded-2xl space-y-0.5">
+              <span className="font-black text-zinc-900 dark:text-zinc-100 block text-sm sm:text-base">{t('minWeight')}</span>
+              <span className="text-xs text-zinc-500">{t('weightLabel')}</span>
+            </div>
+            <div className="p-3.5 sm:p-4 bg-zinc-50 dark:bg-zinc-800 rounded-2xl space-y-0.5">
+              <span className="font-black text-zinc-900 dark:text-zinc-100 block text-sm sm:text-base">{t('interval')}</span>
+              <span className="text-xs text-zinc-500">{t('intervalLabel')}</span>
+            </div>
+            <div className="p-3.5 sm:p-4 bg-zinc-50 dark:bg-zinc-800 rounded-2xl space-y-0.5">
+              <span className="font-black text-zinc-900 dark:text-zinc-100 block text-sm sm:text-base">{t('hemoglobin')}</span>
+              <span className="text-xs text-zinc-500">{t('hemoLabel')}</span>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      {/* Create Request Modal */}
+      <CreateRequestModal
+        isOpen={createReqOpen}
+        onClose={() => setCreateReqOpen(false)}
+      />
+
+      {/* Blood Compatibility Modal */}
+      <Modal
+        isOpen={compatModalOpen}
+        onClose={() => setCompatModalOpen(false)}
+        title={t('chartBtn')}
+        maxWidth="md"
+      >
+        <div className="space-y-4 text-xs">
+          <p className="text-zinc-500">
+            {t('whoCanGive')}
           </p>
+
+          <div className="grid grid-cols-4 gap-2">
+            {BLOOD_GROUPS.map(bg => (
+              <button
+                key={bg}
+                onClick={() => setSelectedBg(bg)}
+                className={`py-2.5 rounded-xl font-black text-sm transition-all ${
+                  selectedBg === bg 
+                    ? 'bg-red-600 text-white shadow-md' 
+                    : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'
+                }`}
+              >
+                {bg}
+              </button>
+            ))}
+          </div>
+
+          <div className="p-4 bg-zinc-50 dark:bg-zinc-800 rounded-2xl space-y-2 border border-zinc-200 dark:border-zinc-700">
+            <span className="font-black text-sm block">
+              Patient with <strong className="text-red-600">{selectedBg}</strong> can receive blood from:
+            </span>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {BLOOD_COMPATIBILITY[selectedBg].map(g => (
+                <span key={g} className="px-3 py-1 bg-red-600 text-white font-black rounded-xl text-sm shadow-xs">
+                  {g}
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </Modal>
+
     </div>
+  );
+}
+
+export default function HomePage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-xs font-bold text-zinc-500">Loading RakhtDaan...</div>}>
+      <HomeContent />
+    </Suspense>
   );
 }
