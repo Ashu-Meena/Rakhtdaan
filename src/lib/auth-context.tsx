@@ -275,7 +275,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             requestsStore.setValue(reqsRes.data as BloodRequest[]);
           }
           if (banksRes.data) {
-            bloodBanksStore.setValue(banksRes.data as BloodBank[]);
+            const normalizedBanks: BloodBank[] = (banksRes.data as Array<Record<string, unknown>>).map(b => {
+              const inv = Array.isArray(b.inventory) ? b.inventory[0] : b.inventory;
+              return {
+                ...(b as unknown as BloodBank),
+                inventory: (inv as BloodBankInventory) || {
+                  id: `inv-${b.id}`,
+                  blood_bank_id: b.id as string,
+                  stock_a_pos: 0,
+                  stock_a_neg: 0,
+                  stock_b_pos: 0,
+                  stock_b_neg: 0,
+                  stock_ab_pos: 0,
+                  stock_ab_neg: 0,
+                  stock_o_pos: 0,
+                  stock_o_neg: 0,
+                  stock_whole_blood: 0,
+                  stock_platelets_sdp: 0,
+                  stock_ffp: 0,
+                  updated_at: new Date().toISOString()
+                }
+              };
+            });
+            bloodBanksStore.setValue(normalizedBanks);
           }
           if (campaignsRes.data) {
             campaignsStore.setValue(campaignsRes.data as Campaign[]);
@@ -555,17 +577,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         inventory: {
           id: `inv-${Date.now()}`,
           blood_bank_id: bankId,
-          stock_a_pos: 10,
-          stock_a_neg: 2,
-          stock_b_pos: 15,
-          stock_b_neg: 3,
-          stock_ab_pos: 5,
-          stock_ab_neg: 1,
-          stock_o_pos: 20,
-          stock_o_neg: 4,
-          stock_whole_blood: 30,
-          stock_platelets_sdp: 8,
-          stock_ffp: 15,
+          stock_a_pos: 0,
+          stock_a_neg: 0,
+          stock_b_pos: 0,
+          stock_b_neg: 0,
+          stock_ab_pos: 0,
+          stock_ab_neg: 0,
+          stock_o_pos: 0,
+          stock_o_neg: 0,
+          stock_whole_blood: 0,
+          stock_platelets_sdp: 0,
+          stock_ffp: 0,
           updated_at: new Date().toISOString()
         }
       };
@@ -575,7 +597,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const supabase = createClient();
         if (supabase) {
           try {
-            await supabase.from('blood_banks').upsert([newBank]);
+            const { inventory: invObj, ...bankRow } = newBank;
+            await supabase.from('blood_banks').upsert([bankRow]);
+            if (invObj) {
+              await supabase.from('blood_bank_inventories').upsert([invObj]);
+            }
           } catch {
             // fallback
           }
@@ -973,17 +999,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const createBloodBank = (bankData: Omit<BloodBank, 'id' | 'created_at'>) => {
+    const bankId = `bb-${Date.now()}`;
     const newBank: BloodBank = {
       ...bankData,
-      id: `bb-${Date.now()}`,
-      created_at: new Date().toISOString()
+      id: bankId,
+      created_at: new Date().toISOString(),
+      inventory: bankData.inventory || {
+        id: `inv-${Date.now()}`,
+        blood_bank_id: bankId,
+        stock_a_pos: 0,
+        stock_a_neg: 0,
+        stock_b_pos: 0,
+        stock_b_neg: 0,
+        stock_ab_pos: 0,
+        stock_ab_neg: 0,
+        stock_o_pos: 0,
+        stock_o_neg: 0,
+        stock_whole_blood: 0,
+        stock_platelets_sdp: 0,
+        stock_ffp: 0,
+        updated_at: new Date().toISOString()
+      }
     };
     bloodBanksStore.setValue(prev => [newBank, ...prev]);
 
     if (isSupabaseConfigured) {
       const supabase = createClient();
       if (supabase) {
-        supabase.from('blood_banks').insert([newBank]).then();
+        const { inventory: invObj, ...bankRow } = newBank;
+        supabase.from('blood_banks').insert([bankRow]).then();
+        if (invObj) {
+          supabase.from('blood_bank_inventories').insert([invObj]).then();
+        }
       }
     }
   };
