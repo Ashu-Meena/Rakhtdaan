@@ -40,11 +40,11 @@ export function BloodBankStockCard({ bloodBank, selectedGroupFilter }: BloodBank
   };
 
   return (
-    <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 p-6 shadow-xs space-y-6">
+    <div className="bg-white dark:bg-zinc-900 rounded-2xl sm:rounded-3xl border border-zinc-200 dark:border-zinc-800 p-4 sm:p-6 shadow-xs space-y-4 sm:space-y-6">
       
       {/* Top Details */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="space-y-1.5">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="space-y-1.5 w-full sm:w-auto">
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-lg bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 font-black text-xs">
               {bloodBank.category}
@@ -56,21 +56,21 @@ export function BloodBankStockCard({ bloodBank, selectedGroupFilter }: BloodBank
             )}
           </div>
 
-          <h3 className="text-xl font-black text-zinc-900 dark:text-white">
+          <h3 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-white leading-tight">
             {bloodBank.name}
           </h3>
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500 font-medium">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500 font-medium">
             <span className="flex items-center gap-1">
-              <MapPin className="h-3.5 w-3.5 text-zinc-400" />
-              {bloodBank.address}, {bloodBank.city}, {bloodBank.state}
+              <MapPin className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+              <span className="truncate max-w-[260px] sm:max-w-none">{bloodBank.address}, {bloodBank.city}</span>
             </span>
             <span className="flex items-center gap-1">
-              <Phone className="h-3.5 w-3.5 text-zinc-400" />
+              <Phone className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
               {bloodBank.phone}
             </span>
             <span className="flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5 text-zinc-400" />
+              <Clock className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
               {bloodBank.opening_hours}
             </span>
           </div>
@@ -80,7 +80,7 @@ export function BloodBankStockCard({ bloodBank, selectedGroupFilter }: BloodBank
         {isOwner && (
           <button
             onClick={() => setUpdateModalOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-xs font-black text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-xs font-black text-zinc-800 dark:text-zinc-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
             <Edit3 className="h-4 w-4" /> {t('manageStock')}
           </button>
@@ -88,17 +88,17 @@ export function BloodBankStockCard({ bloodBank, selectedGroupFilter }: BloodBank
       </div>
 
       {/* Real-Time Blood Stock Matrix */}
-      <div className="space-y-2.5">
+      <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-black uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
+          <span className="text-[11px] sm:text-xs font-black uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
             {t('unitsStock')}
           </span>
           <span className="text-[10px] text-zinc-400 flex items-center gap-1">
-            <Clock className="h-3.5 w-3.5" /> {inv?.updated_at ? formatDate(inv.updated_at) : 'Today'}
+            <Clock className="h-3 w-3" /> {inv?.updated_at ? formatDate(inv.updated_at) : 'Today'}
           </span>
         </div>
 
-        <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+        <div className="grid grid-cols-4 sm:grid-cols-8 gap-1.5 sm:gap-2">
           {(Object.keys(stockMap) as BloodGroup[]).map((bg) => {
             const units = stockMap[bg];
             const status = getStockBadge(units);
@@ -107,18 +107,18 @@ export function BloodBankStockCard({ bloodBank, selectedGroupFilter }: BloodBank
             return (
               <div
                 key={bg}
-                className={`p-3 rounded-2xl text-center border transition-all ${
+                className={`p-2 sm:p-3 rounded-xl sm:rounded-2xl text-center border transition-all ${
                   isHighlight 
                     ? 'ring-2 ring-red-600 bg-red-50 dark:bg-red-950/60 border-red-300' 
                     : units > 0 
                       ? 'bg-zinc-50 dark:bg-zinc-800/60 border-zinc-200 dark:border-zinc-700' 
-                      : 'bg-red-50/50 dark:bg-red-950/20 border-red-100 dark:border-red-900/40 opacity-70'
+                      : 'bg-red-50/40 dark:bg-red-950/20 border-red-100 dark:border-red-900/30 opacity-70'
                 }`}
               >
-                <span className="font-black text-sm text-zinc-900 dark:text-zinc-100 block">
+                <span className="font-black text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 block leading-tight">
                   {bg}
                 </span>
-                <span className={`text-[11px] font-extrabold block ${status.color}`}>
+                <span className={`text-[10px] sm:text-[11px] font-extrabold block truncate leading-tight mt-0.5 ${status.color}`}>
                   {status.label}
                 </span>
               </div>

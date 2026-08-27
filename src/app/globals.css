@@ -10,6 +10,23 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+  .safe-area-pb {
+    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  .safe-area-pt {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+}
+
+/* Fast touch response without double-tap delay on mobile */
+html, body, button, a, input, select, textarea {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Smooth native inertia scrolling on iOS */
+* {
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Custom subtle scrollbar */

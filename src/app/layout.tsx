@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import '@/app/globals.css';
 import { AuthProvider } from '@/lib/auth-context';
@@ -9,6 +9,14 @@ import { MobileNav } from '@/components/layout/MobileNav';
 import { APP_CONFIG } from '@/lib/constants';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: 'cover',
+  themeColor: '#dc2626',
+};
 
 export const metadata: Metadata = {
   title: {

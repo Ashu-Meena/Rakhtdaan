@@ -3,7 +3,16 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Search, PlusCircle, User, Droplet } from 'lucide-react';
+import { 
+  Home, 
+  Search, 
+  User, 
+  Droplet, 
+  Building2, 
+  Calendar, 
+  ShieldCheck, 
+  HeartHandshake 
+} from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
 import { cn } from '@/lib/utils';
@@ -13,76 +22,83 @@ export function MobileNav() {
   const { user } = useAuth();
   const { t } = useLanguage();
 
+  const isBloodBank = user?.role === 'blood_bank';
+  const isAdmin = user?.role === 'admin';
+
+  // Role-tailored mobile bottom navigation items
+  const items = isBloodBank
+    ? [
+        { href: '/', label: t('home'), icon: Home },
+        { href: '/dashboard', label: 'Stock', icon: Building2 },
+        { href: '/blood-requests?create=true', label: 'Post Need', icon: Droplet, isCenter: true },
+        { href: '/blood-requests', label: 'Requests', icon: HeartHandshake },
+        { href: '/campaigns', label: 'Camps', icon: Calendar },
+      ]
+    : isAdmin
+    ? [
+        { href: '/', label: t('home'), icon: Home },
+        { href: '/admin', label: 'Admin', icon: ShieldCheck },
+        { href: '/blood-requests?create=true', label: 'Post Need', icon: Droplet, isCenter: true },
+        { href: '/blood-requests', label: 'Requests', icon: HeartHandshake },
+        { href: '/blood-banks', label: 'Banks', icon: Building2 },
+      ]
+    : [
+        { href: '/', label: t('home'), icon: Home },
+        { href: '/find-donors', label: t('findDonors'), icon: Search },
+        { href: '/blood-requests?create=true', label: t('needBlood'), icon: Droplet, isCenter: true },
+        { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
+        { href: user ? '/dashboard' : '/login', label: user ? t('account') : t('logIn'), icon: User },
+      ];
+
   return (
-    <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/98 dark:bg-zinc-950/98 backdrop-blur-lg border-t border-zinc-200 dark:border-zinc-800 px-2 py-2 shadow-2xl safe-area-pb">
-      <div className="flex items-center justify-around max-w-lg mx-auto">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-xl border-t border-zinc-200/90 dark:border-zinc-800/90 px-2 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.4)] safe-area-pb">
+      <div className="flex items-center justify-around max-w-md mx-auto relative">
         
-        {/* 1. Home */}
-        <Link
-          href="/"
-          className={cn(
-            'flex flex-col items-center justify-center py-1.5 px-2.5 rounded-2xl transition-all min-w-[64px]',
-            pathname === '/'
-              ? 'text-red-600 dark:text-red-400 font-black'
-              : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 font-bold'
-          )}
-        >
-          <Home className={cn('h-5 w-5', pathname === '/' && 'stroke-[2.5px]')} />
-          <span className="text-[11px] font-bold leading-tight mt-0.5">{t('home')}</span>
-        </Link>
+        {items.map((item) => {
+          const isActive = pathname === item.href || (item.href === '/dashboard' && pathname.startsWith('/dashboard'));
+          
+          if (item.isCenter) {
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="flex flex-col items-center justify-center -mt-5 transition-transform active:scale-90 group relative"
+              >
+                <div className="h-12 w-12 rounded-full bg-gradient-to-tr from-red-600 to-rose-500 text-white flex items-center justify-center shadow-lg shadow-red-600/40 group-hover:scale-105 transition-transform border-2 border-white dark:border-zinc-950">
+                  <item.icon className="h-6 w-6 fill-current" />
+                </div>
+                <span className="text-[10px] font-black text-red-600 dark:text-red-400 leading-tight mt-1">
+                  {item.label}
+                </span>
+              </Link>
+            );
+          }
 
-        {/* 2. Find Donors */}
-        <Link
-          href="/find-donors"
-          className={cn(
-            'flex flex-col items-center justify-center py-1.5 px-2.5 rounded-2xl transition-all min-w-[64px]',
-            pathname === '/find-donors'
-              ? 'text-red-600 dark:text-red-400 font-black'
-              : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 font-bold'
-          )}
-        >
-          <Search className={cn('h-5 w-5', pathname === '/find-donors' && 'stroke-[2.5px]')} />
-          <span className="text-[11px] font-bold leading-tight mt-0.5">{t('findDonors')}</span>
-        </Link>
+          const IconComponent = item.icon;
 
-        {/* 3. CENTER ACTION: Need Blood (Prominent Red Button) */}
-        <Link
-          href="/blood-requests?create=true"
-          className="flex flex-col items-center justify-center -mt-5 transition-transform active:scale-95 group"
-        >
-          <div className="h-12 w-12 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg shadow-red-600/40 group-hover:bg-red-700 border-2 border-white dark:border-zinc-950">
-            <Droplet className="h-6 w-6 fill-current" />
-          </div>
-          <span className="text-[11px] font-black text-red-600 dark:text-red-400 leading-tight mt-1">{t('needBlood')}</span>
-        </Link>
-
-        {/* 4. Blood Requests list */}
-        <Link
-          href="/blood-requests"
-          className={cn(
-            'flex flex-col items-center justify-center py-1.5 px-2.5 rounded-2xl transition-all min-w-[64px]',
-            pathname === '/blood-requests' && !pathname.includes('create')
-              ? 'text-red-600 dark:text-red-400 font-black'
-              : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 font-bold'
-          )}
-        >
-          <PlusCircle className={cn('h-5 w-5', pathname === '/blood-requests' && 'stroke-[2.5px]')} />
-          <span className="text-[11px] font-bold leading-tight mt-0.5">{t('bloodRequests')}</span>
-        </Link>
-
-        {/* 5. Profile / Account */}
-        <Link
-          href={user ? '/dashboard' : '/login'}
-          className={cn(
-            'flex flex-col items-center justify-center py-1.5 px-2.5 rounded-2xl transition-all min-w-[64px]',
-            pathname === '/dashboard' || pathname === '/login' || pathname === '/register'
-              ? 'text-red-600 dark:text-red-400 font-black'
-              : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 font-bold'
-          )}
-        >
-          <User className={cn('h-5 w-5', (pathname === '/dashboard' || pathname === '/login') && 'stroke-[2.5px]')} />
-          <span className="text-[11px] font-bold leading-tight mt-0.5">{user ? t('account') : t('logIn')}</span>
-        </Link>
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                'flex flex-col items-center justify-center py-1 px-2 rounded-xl transition-all min-w-[56px] active:scale-95',
+                isActive
+                  ? 'text-red-600 dark:text-red-400 font-black'
+                  : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 font-bold'
+              )}
+            >
+              <div className="relative">
+                <IconComponent className={cn('h-5 w-5', isActive && 'stroke-[2.5px] scale-110 transition-transform')} />
+                {isActive && (
+                  <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-red-600 dark:bg-red-400" />
+                )}
+              </div>
+              <span className="text-[10px] font-bold leading-tight mt-0.5 truncate max-w-[64px]">
+                {item.label}
+              </span>
+            </Link>
+          );
+        })}
 
       </div>
     </nav>
