@@ -10,7 +10,7 @@ import { BloodBankStockCard } from '@/components/blood-bank/BloodBankStockCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 export default function BloodBanksPage() {
-  const { bloodBanks } = useAuth();
+  const { bloodBanks, user } = useAuth();
   const { t } = useLanguage();
 
   const [selectedGroup, setSelectedGroup] = useState<BloodGroup | 'ALL'>('ALL');
@@ -59,13 +59,23 @@ export default function BloodBanksPage() {
           </p>
         </div>
 
-        <Link
-          href="/register?type=blood_bank"
-          className="px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-md flex items-center gap-2 transition-all hover:scale-102 cursor-pointer"
-        >
-          <PlusCircle className="h-5 w-5" />
-          {t('registerBloodBankBtn')}
-        </Link>
+        {user?.role === 'blood_bank' ? (
+          <Link
+            href="/dashboard"
+            className="px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-md flex items-center gap-2 transition-all hover:scale-102 cursor-pointer"
+          >
+            <Building2 className="h-5 w-5" />
+            {t('manageMyStock')}
+          </Link>
+        ) : (!user || user?.role === 'admin') ? (
+          <Link
+            href="/register?type=blood_bank"
+            className="px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-md flex items-center gap-2 transition-all hover:scale-102 cursor-pointer"
+          >
+            <PlusCircle className="h-5 w-5" />
+            {t('registerBloodBankBtn')}
+          </Link>
+        ) : null}
       </div>
 
       {/* Stock Filter Bar */}

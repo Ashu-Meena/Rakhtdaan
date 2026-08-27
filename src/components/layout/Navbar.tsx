@@ -13,7 +13,8 @@ import {
   PlusCircle,
   Building2,
   Calendar,
-  GraduationCap
+  GraduationCap,
+  ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
@@ -30,13 +31,31 @@ export function Navbar() {
 
   const unreadNotifCount = notifications.filter(n => n.user_id === user?.id && !n.is_read).length;
 
-  const navLinks = [
-    { href: '/find-donors', label: t('findDonors'), icon: Search },
-    { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
-    { href: '/blood-banks', label: t('bloodBanksNav'), icon: Building2 },
-    { href: '/campaigns', label: t('campaignsNav'), icon: Calendar },
-    { href: '/education', label: t('educationNav'), icon: GraduationCap },
-  ];
+  const isBloodBank = user?.role === 'blood_bank';
+  const isAdmin = user?.role === 'admin';
+
+  const navLinks = isAdmin
+    ? [
+        { href: '/admin', label: t('adminPortalBtn'), icon: ShieldCheck },
+        { href: '/blood-banks', label: t('bloodBanksNav'), icon: Building2 },
+        { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
+        { href: '/find-donors', label: t('findDonors'), icon: Search },
+        { href: '/campaigns', label: t('campaignsNav'), icon: Calendar },
+      ]
+    : isBloodBank
+    ? [
+        { href: '/dashboard', label: t('dashboard'), icon: Building2 },
+        { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
+        { href: '/find-donors', label: t('findDonors'), icon: Search },
+        { href: '/campaigns', label: t('campaignsNav'), icon: Calendar },
+      ]
+    : [
+        { href: '/find-donors', label: t('findDonors'), icon: Search },
+        { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
+        { href: '/blood-banks', label: t('bloodBanksNav'), icon: Building2 },
+        { href: '/campaigns', label: t('campaignsNav'), icon: Calendar },
+        { href: '/education', label: t('educationNav'), icon: GraduationCap },
+      ];
 
   return (
     <header className="sticky top-0 z-40 w-full bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 transition-colors">
@@ -110,14 +129,32 @@ export function Navbar() {
         {/* Controls: Language, Theme & Auth */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           
-          {/* Desktop "Need Blood?" Button */}
-          <Link
-            href="/blood-requests?create=true"
-            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black shadow-md shadow-red-600/25 transition-transform hover:scale-102"
-          >
-            <PlusCircle className="h-4 w-4" />
-            <span>{t('needBlood')}</span>
-          </Link>
+          {/* Dynamic Role Action Button */}
+          {isBloodBank ? (
+            <Link
+              href="/dashboard"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black shadow-md shadow-red-600/25 transition-transform hover:scale-102 cursor-pointer"
+            >
+              <Building2 className="h-4 w-4" />
+              <span>{t('updateStockBtn')}</span>
+            </Link>
+          ) : isAdmin ? (
+            <Link
+              href="/admin"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:text-zinc-900 text-white text-xs font-black shadow-md transition-transform hover:scale-102 cursor-pointer"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span>{t('adminPortalBtn')}</span>
+            </Link>
+          ) : (
+            <Link
+              href="/blood-requests?create=true"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black shadow-md shadow-red-600/25 transition-transform hover:scale-102 cursor-pointer"
+            >
+              <PlusCircle className="h-4 w-4" />
+              <span>{t('needBlood')}</span>
+            </Link>
+          )}
 
           {/* Language Switcher */}
           <LanguageToggle />
@@ -129,7 +166,7 @@ export function Navbar() {
               {/* Notification Button */}
               <button
                 onClick={() => setNotifOpen(!notifOpen)}
-                className="relative p-1.5 sm:p-2 rounded-xl text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800 transition-colors"
+                className="relative p-1.5 sm:p-2 rounded-xl text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
                 title="Notifications"
               >
                 <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -143,7 +180,7 @@ export function Navbar() {
               {/* User Account Link */}
               <Link
                 href="/dashboard"
-                className="flex items-center gap-1.5 p-1 sm:p-1.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 transition-colors"
+                className="flex items-center gap-1.5 p-1 sm:p-1.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 transition-colors cursor-pointer"
               >
                 <div className="h-6 w-6 sm:h-7 sm:w-7 rounded-lg bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 font-black text-xs flex items-center justify-center overflow-hidden">
                   {user.avatar_url ? (
@@ -155,16 +192,24 @@ export function Navbar() {
                 <span className="hidden md:inline text-xs font-bold text-zinc-800 dark:text-zinc-200">
                   {user.full_name.split(' ')[0]}
                 </span>
-                {donorProfile?.blood_group && (
+                {isBloodBank ? (
+                  <span className="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[9px] font-black">
+                    {t('hospitalBadge')}
+                  </span>
+                ) : isAdmin ? (
+                  <span className="px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9px] font-black">
+                    {t('adminBadge')}
+                  </span>
+                ) : donorProfile?.blood_group ? (
                   <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-black">
                     {donorProfile.blood_group}
                   </span>
-                )}
+                ) : null}
               </Link>
 
               <button
                 onClick={logout}
-                className="p-1.5 sm:p-2 rounded-xl text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors hidden sm:block"
+                className="p-1.5 sm:p-2 rounded-xl text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors hidden sm:block cursor-pointer"
                 title={t('logout')}
               >
                 <LogOut className="h-4 w-4" />

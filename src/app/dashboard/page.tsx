@@ -103,13 +103,28 @@ export default function DashboardPage() {
     setEditProfileOpen(false);
   };
 
-  const tabs = [
-    { id: 'overview', label: 'Dashboard Overview' },
-    ...(user.role === 'blood_bank' || bloodBankProfile ? [{ id: 'inventory', label: 'Blood Stock Inventory' }] : []),
-    { id: 'requests', label: 'My Requests', count: myRequests.length },
-    { id: 'connections', label: 'Active Connections', count: myConnections.length },
-    { id: 'donations', label: 'Donation Log', count: myDonations.length },
-  ];
+  const isBloodBank = user.role === 'blood_bank' || Boolean(bloodBankProfile);
+  const isDonor = Boolean(donorProfile) || user.role === 'donor';
+  const isAdmin = user.role === 'admin';
+
+  const tabs = isBloodBank
+    ? [
+        { id: 'inventory', label: 'Blood Stock Inventory' },
+        { id: 'requests', label: 'Hospital Blood Requests', count: myRequests.length },
+        { id: 'connections', label: 'Active Connections', count: myConnections.length },
+      ]
+    : isDonor
+    ? [
+        { id: 'overview', label: 'Dashboard Overview' },
+        { id: 'requests', label: 'My Blood Requests', count: myRequests.length },
+        { id: 'connections', label: 'Active Connections', count: myConnections.length },
+        { id: 'donations', label: 'My Donation Log', count: myDonations.length },
+      ]
+    : [
+        { id: 'overview', label: 'Dashboard Overview' },
+        { id: 'requests', label: 'My Blood Requests', count: myRequests.length },
+        { id: 'connections', label: 'Active Connections', count: myConnections.length },
+      ];
 
   const handleDonorRegistrationSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,8 +147,29 @@ export default function DashboardPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
       
-      {/* Non-Donor Callout Banner */}
-      {!donorProfile && !bloodBankProfile && (
+      {/* Admin Quick Portal Access Banner */}
+      {isAdmin && (
+        <div className="p-6 bg-gradient-to-r from-zinc-900 to-zinc-800 rounded-3xl text-white shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border border-zinc-700">
+          <div className="space-y-1">
+            <span className="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-black inline-flex items-center gap-1.5 border border-amber-500/30">
+              <ShieldCheck className="h-3.5 w-3.5" /> Administrator Mode
+            </span>
+            <h3 className="text-xl font-black">Platform Moderation & Verification Portal</h3>
+            <p className="text-xs text-zinc-300 max-w-xl">
+              Access the master administrative console to verify licensed blood banks, moderate open requests, and review reports.
+            </p>
+          </div>
+          <Link
+            href="/admin"
+            className="px-5 py-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs rounded-2xl shadow-lg shrink-0 flex items-center gap-1.5 transition-all hover:scale-102 cursor-pointer"
+          >
+            <ShieldCheck className="h-4 w-4" /> Open Admin Console
+          </Link>
+        </div>
+      )}
+
+      {/* Non-Donor Customer Callout Banner (Only for regular customers who are NOT blood banks) */}
+      {!isDonor && !isBloodBank && !isAdmin && (
         <div className="p-6 bg-gradient-to-r from-red-600 to-rose-700 rounded-3xl text-white shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <span className="px-3 py-1 rounded-full bg-white/20 text-xs font-black inline-flex items-center gap-1.5">
@@ -157,11 +193,13 @@ export default function DashboardPage() {
       <div className="p-6 sm:p-8 bg-gradient-to-r from-red-600 to-red-700 rounded-3xl text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div className="space-y-2">
           <span className="px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-bold uppercase tracking-wider">
-            {user.role === 'blood_bank' 
+            {isBloodBank 
               ? 'Official Registered Blood Bank' 
-              : user.role === 'admin' 
+              : isAdmin 
                 ? 'Administrator' 
-                : 'Community Lifesaver'}
+                : isDonor 
+                  ? 'Active Voluntary Donor'
+                  : 'Community Member'}
           </span>
           <h1 className="text-3xl font-black">
             {t('welcomeBack')}, {user.full_name}!
@@ -172,7 +210,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Quick Action Toggle for Donors */}
-        {donorProfile && (
+        {donorProfile && !isBloodBank && (
           <div className="p-4 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 space-y-2 min-w-[240px]">
             <span className="text-xs font-bold block text-red-100">Donor Availability Toggle</span>
             <div className="flex items-center justify-between gap-3">
@@ -181,7 +219,7 @@ export default function DashboardPage() {
               </span>
               <button
                 onClick={() => updateDonorAvailability(isAvailable ? 'UNAVAILABLE' : 'AVAILABLE')}
-                className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-colors shadow-xs ${
+                className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-colors shadow-xs cursor-pointer ${
                   isAvailable ? 'bg-emerald-500 text-white' : 'bg-white text-zinc-900'
                 }`}
               >
@@ -192,62 +230,160 @@ export default function DashboardPage() {
         )}
 
         {/* Quick Stock Update CTA for Blood Banks */}
-        {bloodBankProfile && (
+        {isBloodBank && (
           <button
             onClick={() => setStockUpdateOpen(true)}
-            className="px-5 py-3 bg-white text-red-700 font-extrabold text-xs rounded-2xl shadow-md flex items-center gap-2"
+            className="px-5 py-3 bg-white text-red-700 hover:bg-red-50 font-extrabold text-xs rounded-2xl shadow-md flex items-center gap-2 cursor-pointer transition-all hover:scale-102"
           >
             <Edit3 className="h-4 w-4" /> Update Blood Stock
           </button>
         )}
       </div>
 
-      {/* Main Action CTAs Bar */}
+      {/* Main Action CTAs Bar (Tailored to Role) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <button
-          onClick={() => setCreateReqOpen(true)}
-          className="p-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs hover:border-red-500 transition-colors flex items-center justify-between group"
-        >
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-red-100 text-red-600">
-              <PlusCircle className="h-6 w-6" />
-            </div>
-            <div className="text-left">
-              <span className="font-extrabold text-sm block">Create Blood Request</span>
-              <span className="text-xs text-zinc-500">Post urgent requirement</span>
-            </div>
-          </div>
-        </button>
+        {isBloodBank ? (
+          <>
+            <button
+              onClick={() => setStockUpdateOpen(true)}
+              className="p-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs hover:border-red-500 transition-colors flex items-center justify-between group cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-3 rounded-xl bg-red-100 text-red-600">
+                  <Edit3 className="h-6 w-6" />
+                </div>
+                <div className="text-left">
+                  <span className="font-extrabold text-sm block">Update Blood Stock</span>
+                  <span className="text-xs text-zinc-500">Edit real-time inventory</span>
+                </div>
+              </div>
+            </button>
 
-        <Link
-          href="/blood-banks"
-          className="p-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs hover:border-red-500 transition-colors flex items-center justify-between group"
-        >
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-blue-100 text-blue-600">
-              <Building2 className="h-6 w-6" />
-            </div>
-            <div className="text-left">
-              <span className="font-extrabold text-sm block">Blood Bank Directory</span>
-              <span className="text-xs text-zinc-500">View available stock</span>
-            </div>
-          </div>
-        </Link>
+            <button
+              onClick={() => setCreateReqOpen(true)}
+              className="p-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs hover:border-red-500 transition-colors flex items-center justify-between group cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-3 rounded-xl bg-blue-100 text-blue-600">
+                  <PlusCircle className="h-6 w-6" />
+                </div>
+                <div className="text-left">
+                  <span className="font-extrabold text-sm block">Hospital Blood Request</span>
+                  <span className="text-xs text-zinc-500">Broadcast patient need</span>
+                </div>
+              </div>
+            </button>
 
-        <button
-          onClick={() => setRecordDonationOpen(true)}
-          className="p-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs hover:border-red-500 transition-colors flex items-center justify-between group"
-        >
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-xl bg-emerald-100 text-emerald-600">
-              <Droplet className="h-6 w-6" />
-            </div>
-            <div className="text-left">
-              <span className="font-extrabold text-sm block">Record Donation</span>
-              <span className="text-xs text-zinc-500">Maintain voluntary log</span>
-            </div>
-          </div>
-        </button>
+            <Link
+              href="/campaigns"
+              className="p-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs hover:border-red-500 transition-colors flex items-center justify-between group cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-3 rounded-xl bg-emerald-100 text-emerald-600">
+                  <Building2 className="h-6 w-6" />
+                </div>
+                <div className="text-left">
+                  <span className="font-extrabold text-sm block">Blood Camps & Drives</span>
+                  <span className="text-xs text-zinc-500">Organize donation drives</span>
+                </div>
+              </div>
+            </Link>
+          </>
+        ) : isDonor ? (
+          <>
+            <button
+              onClick={() => setCreateReqOpen(true)}
+              className="p-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs hover:border-red-500 transition-colors flex items-center justify-between group cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-3 rounded-xl bg-red-100 text-red-600">
+                  <PlusCircle className="h-6 w-6" />
+                </div>
+                <div className="text-left">
+                  <span className="font-extrabold text-sm block">Create Blood Request</span>
+                  <span className="text-xs text-zinc-500">Post urgent requirement</span>
+                </div>
+              </div>
+            </button>
+
+            <Link
+              href="/blood-banks"
+              className="p-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs hover:border-red-500 transition-colors flex items-center justify-between group cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-3 rounded-xl bg-blue-100 text-blue-600">
+                  <Building2 className="h-6 w-6" />
+                </div>
+                <div className="text-left">
+                  <span className="font-extrabold text-sm block">Blood Bank Directory</span>
+                  <span className="text-xs text-zinc-500">View available stock</span>
+                </div>
+              </div>
+            </Link>
+
+            <button
+              onClick={() => setRecordDonationOpen(true)}
+              className="p-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs hover:border-red-500 transition-colors flex items-center justify-between group cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-3 rounded-xl bg-emerald-100 text-emerald-600">
+                  <Droplet className="h-6 w-6" />
+                </div>
+                <div className="text-left">
+                  <span className="font-extrabold text-sm block">Record Donation</span>
+                  <span className="text-xs text-zinc-500">Maintain voluntary log</span>
+                </div>
+              </div>
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              onClick={() => setCreateReqOpen(true)}
+              className="p-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs hover:border-red-500 transition-colors flex items-center justify-between group cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-3 rounded-xl bg-red-100 text-red-600">
+                  <PlusCircle className="h-6 w-6" />
+                </div>
+                <div className="text-left">
+                  <span className="font-extrabold text-sm block">Post Blood Requirement</span>
+                  <span className="text-xs text-zinc-500">Find voluntary donors</span>
+                </div>
+              </div>
+            </button>
+
+            <Link
+              href="/find-donors"
+              className="p-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs hover:border-red-500 transition-colors flex items-center justify-between group cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-3 rounded-xl bg-emerald-100 text-emerald-600">
+                  <User className="h-6 w-6" />
+                </div>
+                <div className="text-left">
+                  <span className="font-extrabold text-sm block">Find Nearby Donors</span>
+                  <span className="text-xs text-zinc-500">Direct Call & WhatsApp</span>
+                </div>
+              </div>
+            </Link>
+
+            <Link
+              href="/blood-banks"
+              className="p-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs hover:border-red-500 transition-colors flex items-center justify-between group cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="p-3 rounded-xl bg-blue-100 text-blue-600">
+                  <Building2 className="h-6 w-6" />
+                </div>
+                <div className="text-left">
+                  <span className="font-extrabold text-sm block">Blood Bank Stock</span>
+                  <span className="text-xs text-zinc-500">Check live hospital units</span>
+                </div>
+              </div>
+            </Link>
+          </>
+        )}
       </div>
 
       {/* Tabs Navbar */}

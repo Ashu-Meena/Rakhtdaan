@@ -12,7 +12,8 @@ import {
   PhoneCall, 
   Sparkles, 
   AlertTriangle, 
-  Heart
+  Heart,
+  Building2
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
@@ -24,7 +25,7 @@ import { CreateRequestModal } from '@/components/requests/CreateRequestModal';
 function HomeContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { bloodRequests } = useAuth();
+  const { bloodRequests, user, donorProfile, bloodBankProfile } = useAuth();
   const { t } = useLanguage();
 
   const [createReqOpen, setCreateReqOpen] = useState(() => searchParams.get('create') === 'true');
@@ -134,29 +135,77 @@ function HomeContent() {
 
           </div>
 
-          {/* Slim Voluntary Donor Banner */}
-          <Link
-            href="/register"
-            className="flex items-center justify-between p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-zinc-900 border border-rose-200/80 dark:border-zinc-800 shadow-xs hover:border-rose-400 active:scale-98 transition-all group"
-          >
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-2xl bg-rose-50 dark:bg-rose-950 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900 flex items-center justify-center font-bold shrink-0">
-                <Heart className="h-5 w-5 fill-current" />
+          {/* Dynamic Role Banner on Home Page */}
+          {user?.role === 'blood_bank' || bloodBankProfile ? (
+            <Link
+              href="/dashboard"
+              className="flex items-center justify-between p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-zinc-900 border border-blue-200/80 dark:border-zinc-800 shadow-xs hover:border-blue-400 active:scale-98 transition-all group cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-2xl bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900 flex items-center justify-center font-bold shrink-0">
+                  <Building2 className="h-5 w-5 fill-current" />
+                </div>
+                <div className="text-left">
+                  <span className="text-sm font-black text-zinc-900 dark:text-white block leading-tight">
+                    {t('hospitalBadge')} Dashboard
+                  </span>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium leading-normal">
+                    {t('manageMyStock')} & hospital requirements
+                  </span>
+                </div>
               </div>
-              <div className="text-left">
-                <span className="text-sm font-black text-zinc-900 dark:text-white block leading-tight">
-                  {t('donateBloodTitle')}
-                </span>
-                <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium leading-normal">
-                  {t('donateBloodDesc')}
-                </span>
+              <div className="hidden sm:flex items-center gap-1 text-xs font-black text-blue-600 group-hover:translate-x-1 transition-transform">
+                <span>{t('dashboard')}</span>
+                <ArrowRight className="h-4 w-4" />
               </div>
-            </div>
-            <div className="hidden sm:flex items-center gap-1 text-xs font-black text-rose-600 group-hover:translate-x-1 transition-transform">
-              <span>{t('donateBloodBtn')}</span>
-              <ArrowRight className="h-4 w-4" />
-            </div>
-          </Link>
+            </Link>
+          ) : donorProfile ? (
+            <Link
+              href="/dashboard"
+              className="flex items-center justify-between p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-zinc-900 border border-emerald-200/80 dark:border-zinc-800 shadow-xs hover:border-emerald-400 active:scale-98 transition-all group cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900 flex items-center justify-center font-bold shrink-0">
+                  <Heart className="h-5 w-5 fill-current" />
+                </div>
+                <div className="text-left">
+                  <span className="text-sm font-black text-zinc-900 dark:text-white block leading-tight">
+                    {t('donorBadge')} ({donorProfile.blood_group})
+                  </span>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium leading-normal">
+                    {donorProfile.availability_status === 'AVAILABLE' ? '🟢 Available for emergency requests' : '🟡 Temporarily unavailable'} — Dashboard
+                  </span>
+                </div>
+              </div>
+              <div className="hidden sm:flex items-center gap-1 text-xs font-black text-emerald-600 group-hover:translate-x-1 transition-transform">
+                <span>{t('dashboard')}</span>
+                <ArrowRight className="h-4 w-4" />
+              </div>
+            </Link>
+          ) : (
+            <Link
+              href="/register"
+              className="flex items-center justify-between p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-zinc-900 border border-rose-200/80 dark:border-zinc-800 shadow-xs hover:border-rose-400 active:scale-98 transition-all group cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-2xl bg-rose-50 dark:bg-rose-950 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900 flex items-center justify-center font-bold shrink-0">
+                  <Heart className="h-5 w-5 fill-current" />
+                </div>
+                <div className="text-left">
+                  <span className="text-sm font-black text-zinc-900 dark:text-white block leading-tight">
+                    {t('donateBloodTitle')}
+                  </span>
+                  <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium leading-normal">
+                    {t('donateBloodDesc')}
+                  </span>
+                </div>
+              </div>
+              <div className="hidden sm:flex items-center gap-1 text-xs font-black text-rose-600 group-hover:translate-x-1 transition-transform">
+                <span>{t('donateBloodBtn')}</span>
+                <ArrowRight className="h-4 w-4" />
+              </div>
+            </Link>
+          )}
 
           {/* ---------------------------------------------------- */}
           {/* QUICK 1-TAP BLOOD GROUP SELECTOR (Clean Spacious Card) */}

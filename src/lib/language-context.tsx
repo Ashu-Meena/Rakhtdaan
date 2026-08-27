@@ -50,6 +50,7 @@ export const translations = {
     logIn: "Log In",
     register: "Register",
     account: "Account",
+    dashboard: "Dashboard",
     logout: "Log Out",
     
     // Hero
@@ -280,6 +281,14 @@ export const translations = {
     reportsQueue: "Reports Queue",
     broadcastAlert: "Broadcast Announcement",
     
+    // Role Badges & CTAs
+    manageMyStock: "Manage My Blood Bank Stock",
+    hospitalBadge: "Hospital / Blood Bank",
+    donorBadge: "Verified Donor",
+    adminBadge: "Administrator",
+    updateStockBtn: "Update Stock",
+    adminPortalBtn: "Admin Portal",
+    
     // Footer
     emergencyHelpFooter: "Need Emergency Medical or Blood Help?",
     emergencyHelpSub: "Call free national toll-free helplines immediately if in urgent need of an ambulance or blood units.",
@@ -311,6 +320,7 @@ export const translations = {
     logIn: "लॉग इन",
     register: "रजिस्टर",
     account: "प्रोफ़ाइल",
+    dashboard: "डैशबोर्ड",
     logout: "लॉग आउट",
     
     // Hero
@@ -540,6 +550,14 @@ export const translations = {
     verifyDonors: "रक्तदाता सत्यापित करें",
     reportsQueue: "शिकायत निवारण",
     broadcastAlert: "सार्वजनिक सूचना जारी करें",
+    
+    // Role Badges & CTAs
+    manageMyStock: "मेरे ब्लड बैंक का स्टॉक संभालें",
+    hospitalBadge: "अस्पताल / ब्लड बैंक",
+    donorBadge: "सत्यापित रक्तदाता",
+    adminBadge: "एडमिनिस्ट्रेटर",
+    updateStockBtn: "स्टॉक अपडेट करें",
+    adminPortalBtn: "एडमिन पोर्टल",
     
     // Footer
     emergencyHelpFooter: "आपातकालीन चिकित्सा या रक्त सहायता चाहिए?",
