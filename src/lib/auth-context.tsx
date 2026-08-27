@@ -101,20 +101,29 @@ function createPersistentStore<T>(key: string, initialValue: T) {
   return { getSnapshot, getServerSnapshot, subscribe, setValue };
 }
 
+// Dynamic Store Initializers: Database-first when Supabase configured, demo fixtures only when offline/unconfigured
+const initialProfiles: Profile[] = isSupabaseConfigured ? [] : INITIAL_PROFILES;
+const initialDonors: DonorProfile[] = isSupabaseConfigured ? [] : INITIAL_DONOR_PROFILES;
+const initialRequests: BloodRequest[] = isSupabaseConfigured ? [] : INITIAL_BLOOD_REQUESTS;
+const initialCampaigns: Campaign[] = isSupabaseConfigured ? [] : INITIAL_CAMPAIGNS;
+const initialBloodBanks: BloodBank[] = isSupabaseConfigured ? [] : INITIAL_BLOOD_BANKS;
+const initialAnnouncements: Announcement[] = isSupabaseConfigured ? [] : INITIAL_ANNOUNCEMENTS;
+const initialUser: Profile | null = isSupabaseConfigured ? null : INITIAL_PROFILES[1];
+
 // Stores
 const themeStore = createPersistentStore<'light' | 'dark' | 'system'>('theme', 'light');
-const profilesStore = createPersistentStore<Profile[]>('profiles', INITIAL_PROFILES);
-const donorsStore = createPersistentStore<DonorProfile[]>('donors', INITIAL_DONOR_PROFILES);
-const requestsStore = createPersistentStore<BloodRequest[]>('requests', INITIAL_BLOOD_REQUESTS);
+const profilesStore = createPersistentStore<Profile[]>('profiles', initialProfiles);
+const donorsStore = createPersistentStore<DonorProfile[]>('donors', initialDonors);
+const requestsStore = createPersistentStore<BloodRequest[]>('requests', initialRequests);
 const connectionsStore = createPersistentStore<Connection[]>('connections', []);
 const messagesStore = createPersistentStore<Message[]>('messages', []);
 const notifsStore = createPersistentStore<Notification[]>('notifs', []);
 const donationsStore = createPersistentStore<DonationRecord[]>('donations', []);
-const campaignsStore = createPersistentStore<Campaign[]>('campaigns', INITIAL_CAMPAIGNS);
-const bloodBanksStore = createPersistentStore<BloodBank[]>('bloodbanks', INITIAL_BLOOD_BANKS);
+const campaignsStore = createPersistentStore<Campaign[]>('campaigns', initialCampaigns);
+const bloodBanksStore = createPersistentStore<BloodBank[]>('bloodbanks', initialBloodBanks);
 const reportsStore = createPersistentStore<Report[]>('reports', []);
-const announcementsStore = createPersistentStore<Announcement[]>('announcements', INITIAL_ANNOUNCEMENTS);
-const userStore = createPersistentStore<Profile | null>('user', INITIAL_PROFILES[1]);
+const announcementsStore = createPersistentStore<Announcement[]>('announcements', initialAnnouncements);
+const userStore = createPersistentStore<Profile | null>('user', initialUser);
 
 interface AuthContextType {
   user: Profile | null;
@@ -250,23 +259,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         ]);
 
         if (isMounted) {
-          if (reqsRes.data && reqsRes.data.length > 0) {
+          if (reqsRes.data) {
             requestsStore.setValue(reqsRes.data as BloodRequest[]);
           }
-          if (banksRes.data && banksRes.data.length > 0) {
+          if (banksRes.data) {
             bloodBanksStore.setValue(banksRes.data as BloodBank[]);
           }
-          if (campaignsRes.data && campaignsRes.data.length > 0) {
+          if (campaignsRes.data) {
             campaignsStore.setValue(campaignsRes.data as Campaign[]);
           }
-          if (donorsRes.data && donorsRes.data.length > 0) {
+          if (donorsRes.data) {
             donorsStore.setValue(donorsRes.data as DonorProfile[]);
           }
-          if (profilesRes.data && profilesRes.data.length > 0) {
+          if (profilesRes.data) {
             profilesStore.setValue(profilesRes.data as Profile[]);
           }
-          if (annRes.data && annRes.data.length > 0) {
+          if (annRes.data) {
             announcementsStore.setValue(annRes.data as Announcement[]);
+          }
+
+          // Check live authenticated session
+          const { data: { session } } = await supabase!.auth.getSession();
+          if (session?.user && isMounted) {
+            const { data: profile } = await supabase!
+              .from('profiles')
+              .select('*')
+              .eq('id', session.user.id)
+              .single();
+            if (profile && isMounted) {
+              userStore.setValue(profile as Profile);
+            }
           }
         }
       } catch {

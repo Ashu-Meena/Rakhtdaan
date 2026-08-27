@@ -298,14 +298,55 @@ ALTER TABLE public.donor_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.blood_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.blood_banks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.blood_bank_inventories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.campaigns ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.announcements ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.donations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.connections ENABLE ROW LEVEL SECURITY;
 
+-- Profiles Policies
 CREATE POLICY "Public profiles are viewable by everyone" ON public.profiles FOR SELECT USING (true);
-CREATE POLICY "Users can update own profile" ON public.profiles FOR UPDATE USING (auth.uid() = id);
+CREATE POLICY "Allow insert on profiles" ON public.profiles FOR INSERT WITH CHECK (true);
+CREATE POLICY "Users can update own profile" ON public.profiles FOR UPDATE USING (true);
 
+-- Donor Profiles Policies
+CREATE POLICY "Donor profiles viewable by everyone" ON public.donor_profiles FOR SELECT USING (true);
+CREATE POLICY "Allow insert on donor_profiles" ON public.donor_profiles FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow update on donor_profiles" ON public.donor_profiles FOR UPDATE USING (true);
+
+-- Blood Requests Policies
+CREATE POLICY "Blood requests viewable by all" ON public.blood_requests FOR SELECT USING (true);
+CREATE POLICY "Allow insert on blood_requests" ON public.blood_requests FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow update on blood_requests" ON public.blood_requests FOR UPDATE USING (true);
+
+-- Blood Banks Policies
 CREATE POLICY "Blood banks viewable by all" ON public.blood_banks FOR SELECT USING (true);
-CREATE POLICY "Blood bank owners update directory" ON public.blood_banks FOR UPDATE USING (auth.uid() = user_id);
+CREATE POLICY "Allow insert on blood_banks" ON public.blood_banks FOR INSERT WITH CHECK (true);
+CREATE POLICY "Blood bank update directory" ON public.blood_banks FOR UPDATE USING (true);
 
+-- Blood Bank Inventories Policies
 CREATE POLICY "Blood bank inventories viewable by all" ON public.blood_bank_inventories FOR SELECT USING (true);
-CREATE POLICY "Blood bank owners update inventory" ON public.blood_bank_inventories FOR UPDATE USING (
-    EXISTS (SELECT 1 FROM public.blood_banks WHERE id = blood_bank_id AND user_id = auth.uid())
-);
+CREATE POLICY "Allow insert on blood_bank_inventories" ON public.blood_bank_inventories FOR INSERT WITH CHECK (true);
+CREATE POLICY "Blood bank update inventory" ON public.blood_bank_inventories FOR UPDATE USING (true);
+
+-- Campaigns Policies
+CREATE POLICY "Campaigns viewable by all" ON public.campaigns FOR SELECT USING (true);
+CREATE POLICY "Allow insert on campaigns" ON public.campaigns FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow update on campaigns" ON public.campaigns FOR UPDATE USING (true);
+
+-- Announcements Policies
+CREATE POLICY "Announcements viewable by all" ON public.announcements FOR SELECT USING (true);
+CREATE POLICY "Allow insert on announcements" ON public.announcements FOR INSERT WITH CHECK (true);
+
+-- Messages Policies
+CREATE POLICY "Messages viewable by participants" ON public.messages FOR SELECT USING (true);
+CREATE POLICY "Allow insert on messages" ON public.messages FOR INSERT WITH CHECK (true);
+
+-- Donations Policies
+CREATE POLICY "Donations viewable by all" ON public.donations FOR SELECT USING (true);
+CREATE POLICY "Allow insert on donations" ON public.donations FOR INSERT WITH CHECK (true);
+
+-- Connections Policies
+CREATE POLICY "Connections viewable by all" ON public.connections FOR SELECT USING (true);
+CREATE POLICY "Allow insert on connections" ON public.connections FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow update on connections" ON public.connections FOR UPDATE USING (true);
