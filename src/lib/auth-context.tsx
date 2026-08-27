@@ -352,6 +352,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const setTheme = (newTheme: 'light' | 'dark' | 'system') => {
     themeStore.setValue(newTheme);
+    applyTheme(newTheme);
   };
 
   const login = async (email: string, password?: string, roleType?: string): Promise<{ success: boolean; error?: string }> => {
