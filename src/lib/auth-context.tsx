@@ -313,6 +313,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           });
 
           if (authError) {
+            if (authError.message.toLowerCase().includes('email not confirmed')) {
+              return { 
+                success: false, 
+                error: 'Email confirmation required. Please check your email inbox for the Supabase verification link, or disable "Confirm email" in your Supabase Dashboard.' 
+              };
+            }
             return { success: false, error: authError.message };
           }
 
