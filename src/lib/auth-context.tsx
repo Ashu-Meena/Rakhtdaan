@@ -240,10 +240,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     async function fetchSupabaseData() {
       try {
-        const [reqsRes, banksRes, campaignsRes] = await Promise.all([
+        const [reqsRes, banksRes, campaignsRes, donorsRes, profilesRes, annRes] = await Promise.all([
           supabase!.from('blood_requests').select('*').order('created_at', { ascending: false }),
-          supabase!.from('blood_banks').select('*, inventory:blood_bank_inventory(*)'),
-          supabase!.from('campaigns').select('*').order('drive_date', { ascending: true })
+          supabase!.from('blood_banks').select('*, inventory:blood_bank_inventories(*)'),
+          supabase!.from('campaigns').select('*').order('drive_date', { ascending: true }),
+          supabase!.from('donor_profiles').select('*, profile:profiles(*)'),
+          supabase!.from('profiles').select('*'),
+          supabase!.from('announcements').select('*').order('created_at', { ascending: false })
         ]);
 
         if (isMounted) {
@@ -256,6 +259,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (campaignsRes.data && campaignsRes.data.length > 0) {
             campaignsStore.setValue(campaignsRes.data as Campaign[]);
           }
+          if (donorsRes.data && donorsRes.data.length > 0) {
+            donorsStore.setValue(donorsRes.data as DonorProfile[]);
+          }
+          if (profilesRes.data && profilesRes.data.length > 0) {
+            profilesStore.setValue(profilesRes.data as Profile[]);
+          }
+          if (annRes.data && annRes.data.length > 0) {
+            announcementsStore.setValue(annRes.data as Announcement[]);
+          }
         }
       } catch {
         // Fallback gracefully
@@ -263,6 +275,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     fetchSupabaseData();
+
+    // Supabase Real-Time Broadcast Channel
+    const channel = supabase
+      .channel('raktdaan-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public' }, () => {
+        fetchSupabaseData();
+      })
+      .subscribe();
 
     // Supabase Auth State Change Listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
@@ -292,6 +312,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => {
       isMounted = false;
       subscription.unsubscribe();
+      supabase.removeChannel(channel);
     };
   }, []);
 
@@ -659,6 +680,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       return d;
     }));
+
+    if (isSupabaseConfigured) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('donor_profiles').update({
+          availability_status: status,
+          availability_until: untilDate || null,
+          updated_at: new Date().toISOString()
+        }).eq('id', user.id).then();
+      }
+    }
   };
 
   const updateProfile = (data: Partial<Profile> & Partial<DonorProfile>) => {
@@ -673,6 +705,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       return d;
     }));
+
+    if (isSupabaseConfigured) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('profiles').update({
+          full_name: updatedUser.full_name,
+          phone: updatedUser.phone,
+          city: updatedUser.city,
+          state: updatedUser.state,
+          locality: updatedUser.locality,
+          updated_at: new Date().toISOString()
+        }).eq('id', user.id).then();
+      }
+    }
   };
 
   const updateBloodBankStock = (bloodBankId: string, inventoryData: Partial<BloodBankInventory>) => {
@@ -700,6 +746,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           ...inventoryData,
           updated_at: new Date().toISOString()
         };
+
+        if (isSupabaseConfigured) {
+          const supabase = createClient();
+          if (supabase) {
+            supabase.from('blood_bank_inventories').upsert([updatedInv]).then();
+          }
+        }
 
         return { ...b, inventory: updatedInv };
       }
@@ -734,7 +787,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           city: newReq.city,
           state: newReq.state,
           urgency: newReq.urgency,
-          status: 'OPEN'
+          status: 'OPEN',
+          expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
         }).then();
       }
     }
@@ -756,6 +810,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       donor: profiles.find(p => p.id === donorId)
     };
     connectionsStore.setValue(prev => [newConnection, ...prev]);
+
+    if (isSupabaseConfigured) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('connections').insert([newConnection]).then();
+      }
+    }
     return true;
   };
 
@@ -782,6 +843,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       created_at: new Date().toISOString()
     };
     messagesStore.setValue(prev => [...prev, newMsg]);
+
+    if (isSupabaseConfigured) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('messages').insert([newMsg]).then();
+      }
+    }
   };
 
   const recordDonation = (hospitalName: string, city: string, donationDate: string, notes: string = '') => {
@@ -798,6 +866,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       created_at: new Date().toISOString()
     };
     donationsStore.setValue(prev => [newDonation, ...prev]);
+
+    if (isSupabaseConfigured) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('donations').insert([newDonation]).then();
+      }
+    }
   };
 
   const submitReport = (targetType: 'USER' | 'REQUEST' | 'MESSAGE', targetId: string, category: string, description: string) => {
@@ -815,6 +890,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       reporter: user
     };
     reportsStore.setValue(prev => [newReport, ...prev]);
+
+    if (isSupabaseConfigured) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('reports').insert([newReport]).then();
+      }
+    }
   };
 
   const markNotificationRead = (id: string) => {
@@ -846,6 +928,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       updated_at: new Date().toISOString()
     };
     campaignsStore.setValue(prev => [newCamp, ...prev]);
+
+    if (isSupabaseConfigured) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('campaigns').insert([newCamp]).then();
+      }
+    }
   };
 
   const createBloodBank = (bankData: Omit<BloodBank, 'id' | 'created_at'>) => {
@@ -855,6 +944,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       created_at: new Date().toISOString()
     };
     bloodBanksStore.setValue(prev => [newBank, ...prev]);
+
+    if (isSupabaseConfigured) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('blood_banks').insert([newBank]).then();
+      }
+    }
   };
 
   const createAnnouncement = (annData: Omit<Announcement, 'id' | 'created_at'>) => {
@@ -864,6 +960,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       created_at: new Date().toISOString()
     };
     announcementsStore.setValue(prev => [newAnn, ...prev]);
+
+    if (isSupabaseConfigured) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('announcements').insert([newAnn]).then();
+      }
+    }
   };
 
   return (
