@@ -228,15 +228,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Apply dark mode theme class to html element
   const applyTheme = useCallback((targetTheme: 'light' | 'dark' | 'system') => {
     if (typeof window === 'undefined') return;
-    if (targetTheme === 'dark' || (targetTheme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    const isDark = targetTheme === 'dark' || (targetTheme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    if (isDark) {
       document.documentElement.classList.add('dark');
+      document.documentElement.setAttribute('data-theme', 'dark');
     } else {
       document.documentElement.classList.remove('dark');
+      document.documentElement.setAttribute('data-theme', 'light');
     }
   }, []);
 
   useEffect(() => {
     applyTheme(theme);
+
+    if (theme === 'system' && typeof window !== 'undefined') {
+      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      const handleMediaChange = () => {
+        applyTheme('system');
+      };
+      mediaQuery.addEventListener('change', handleMediaChange);
+      return () => mediaQuery.removeEventListener('change', handleMediaChange);
+    }
   }, [theme, applyTheme]);
 
   // Sync with live Supabase database if credentials exist
