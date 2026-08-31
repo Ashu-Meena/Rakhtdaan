@@ -30,16 +30,16 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+    <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-5 sm:space-y-6">
       <div className="flex items-center gap-3">
-        <div className="p-2.5 rounded-2xl bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300">
-          <ShieldCheck className="h-6 w-6" />
+        <div className="p-2 sm:p-2.5 rounded-2xl bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 shrink-0">
+          <ShieldCheck className="h-5 w-5 sm:h-6 sm:w-6" />
         </div>
         <div>
-          <h1 className="text-3xl font-black text-zinc-900 dark:text-white">
+          <h1 className="text-xl sm:text-3xl font-black text-zinc-900 dark:text-white leading-tight">
             Admin Moderation Portal
           </h1>
-          <p className="text-xs text-zinc-500">
+          <p className="text-[11px] sm:text-xs text-zinc-500">
             Verify community donors, moderate blood requests, resolve safety reports, and manage system announcements.
           </p>
         </div>

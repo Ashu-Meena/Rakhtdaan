@@ -45,14 +45,14 @@ function FindDonorsContent() {
   }, [donorProfiles, filters]);
 
   return (
-    <div className="bg-[#FAFAFA] dark:bg-zinc-950 min-h-screen py-6 sm:py-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+    <div className="bg-[#FAFAFA] dark:bg-zinc-950 min-h-screen py-5 sm:py-10">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 space-y-5 sm:space-y-8">
         
         {/* Page Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <h1 className="text-2xl sm:text-4xl font-black text-zinc-900 dark:text-white flex items-center gap-2.5">
-              <Search className="h-6 w-6 sm:h-8 sm:w-8 text-red-600 shrink-0" />
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="space-y-1">
+            <h1 className="text-xl sm:text-4xl font-black text-zinc-900 dark:text-white flex items-center gap-2">
+              <Search className="h-5 w-5 sm:h-8 sm:w-8 text-red-600 shrink-0" />
               <span>
                 {isBloodBank 
                   ? 'Emergency Donor Outreach Directory' 
@@ -70,7 +70,7 @@ function FindDonorsContent() {
           {user?.city && (
             <button
               onClick={() => setFilters(prev => ({ ...prev, city: user.city }))}
-              className="px-4 py-2.5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-black text-zinc-800 dark:text-zinc-200 hover:border-red-500 transition-all flex items-center gap-1.5 shrink-0 shadow-xs cursor-pointer"
+              className="w-full sm:w-auto px-3.5 py-2 sm:py-2.5 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-black text-zinc-800 dark:text-zinc-200 hover:border-red-500 transition-all flex items-center justify-center gap-1.5 shrink-0 shadow-xs cursor-pointer"
             >
               <MapPin className="h-4 w-4 text-red-500" />
               <span>Donors in My City ({user.city})</span>
@@ -80,24 +80,24 @@ function FindDonorsContent() {
 
         {/* Donor Banner / Availability Quick Toggle for Logged In Donors */}
         {donorProfile && (
-          <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-zinc-900 to-zinc-800 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-md border border-zinc-700">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-2xl bg-red-600 text-white font-black text-lg flex items-center justify-center shrink-0">
+          <div className="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-gradient-to-r from-zinc-900 to-zinc-800 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 shadow-md border border-zinc-700">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl sm:rounded-2xl bg-red-600 text-white font-black text-base sm:text-lg flex items-center justify-center shrink-0">
                 {donorProfile.blood_group}
               </div>
               <div>
-                <span className="text-xs font-bold text-zinc-300 block">
-                  You are registered as a voluntary lifesaver ({donorProfile.blood_group})
+                <span className="text-[11px] sm:text-xs font-bold text-zinc-300 block leading-tight">
+                  Voluntary Donor ({donorProfile.blood_group})
                 </span>
-                <span className="text-sm font-black text-white flex items-center gap-2">
-                  Status: {isAvailable ? '🟢 Available for Emergency Requests' : '🔴 Currently Unavailable'}
+                <span className="text-xs sm:text-sm font-black text-white flex items-center gap-1.5 mt-0.5">
+                  Status: {isAvailable ? '🟢 Available Today' : '🔴 Currently Unavailable'}
                 </span>
               </div>
             </div>
 
             <button
               onClick={() => updateDonorAvailability(isAvailable ? 'UNAVAILABLE' : 'AVAILABLE')}
-              className={`px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer shadow-xs ${
+              className={`w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer shadow-xs text-center ${
                 isAvailable 
                   ? 'bg-emerald-500 text-white hover:bg-emerald-600' 
                   : 'bg-white text-zinc-900 hover:bg-zinc-100'
@@ -116,14 +116,14 @@ function FindDonorsContent() {
         />
 
         {/* Results Header */}
-        <div className="flex items-center justify-between text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 font-bold pt-1">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 font-bold pt-1">
           <span>
             {t('foundDonorsCount', { count: filteredDonors.length })}
             {filters.blood_group && ` ${t('forGroup')} ${filters.blood_group}`}
             {filters.city && ` ${t('inCity')} "${filters.city}"`}
           </span>
-          <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-extrabold text-xs">
-            <CheckCircle2 className="h-4 w-4" />
+          <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-extrabold text-[11px] sm:text-xs">
+            <CheckCircle2 className="h-3.5 w-3.5" />
             {t('oneTapCallWhatsApp')}
           </span>
         </div>
@@ -138,7 +138,7 @@ function FindDonorsContent() {
             onAction={() => setFilters({})}
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6">
             {filteredDonors.map((donor) => (
               <DonorCard
                 key={donor.id}

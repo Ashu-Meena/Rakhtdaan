@@ -76,7 +76,7 @@ export default function RequestDetailPage() {
   ).slice(0, 3);
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="max-w-4xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5 sm:space-y-6">
       
       {/* Back Button */}
       <Link href="/blood-requests" className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-500 hover:text-zinc-900 dark:hover:text-white">
@@ -84,61 +84,61 @@ export default function RequestDetailPage() {
       </Link>
 
       {/* Main Request Banner Card */}
-      <div className="bg-white dark:bg-zinc-900 rounded-3xl border-2 border-red-500 p-6 sm:p-8 shadow-xl space-y-6">
+      <div className="bg-white dark:bg-zinc-900 rounded-3xl border-2 border-red-500 p-4 sm:p-8 shadow-xl space-y-4 sm:space-y-6">
         
         {/* Top Badges & Urgency */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {request.urgency === 'CRITICAL' && (
-              <span className="px-3 py-1 rounded-xl bg-red-600 text-white font-black text-xs animate-pulse">
+              <span className="px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-xl bg-red-600 text-white font-black text-[10px] sm:text-xs animate-pulse">
                 {t('criticalBadge')}
               </span>
             )}
             {request.urgency === 'URGENT' && (
-              <span className="px-3 py-1 rounded-xl bg-amber-500 text-white font-black text-xs">
+              <span className="px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-xl bg-amber-500 text-white font-black text-[10px] sm:text-xs">
                 {t('urgentBadge')}
               </span>
             )}
-            <Badge variant="info" size="md">{request.reason_category}</Badge>
+            <Badge variant="info" size="sm">{request.reason_category}</Badge>
           </div>
 
-          <div className="px-5 py-2 rounded-2xl bg-red-600 text-white font-black text-3xl shadow-md">
+          <div className="px-4 py-1.5 sm:px-5 sm:py-2 rounded-2xl bg-red-600 text-white font-black text-2xl sm:text-3xl shadow-md">
             {request.blood_group}
           </div>
         </div>
 
         {/* Content Title & Hospital */}
-        <div className="space-y-2">
-          <h1 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-white">
+        <div className="space-y-1.5">
+          <h1 className="text-xl sm:text-3xl font-black text-zinc-900 dark:text-white leading-tight">
             {request.units_required} {t('unitsNeeded')} ({request.blood_group}) - {request.patient_name}
           </h1>
-          <p className="text-sm font-black text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
-            <Building2 className="h-5 w-5 text-red-600 shrink-0" />
-            {request.hospital_name}
+          <p className="text-xs sm:text-sm font-black text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
+            <Building2 className="h-4 w-4 sm:h-5 sm:w-5 text-red-600 shrink-0" />
+            <span className="truncate">{request.hospital_name}</span>
           </p>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5 font-bold">
-            <MapPin className="h-4 w-4 text-zinc-400 shrink-0" />
-            {request.city}, {request.state}
+            <MapPin className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+            <span>{request.city}, {request.state}</span>
           </p>
         </div>
 
         {/* Primary Pledge & Direct Contact Actions */}
-        <div className="space-y-3 pt-2">
+        <div className="space-y-2.5 sm:space-y-3 pt-2">
           <button
             onClick={handlePledgeDonation}
             disabled={responding}
-            className="w-full py-4 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-black text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition-all cursor-pointer"
+            className="w-full py-3.5 sm:py-4 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-black text-xs sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition-all cursor-pointer text-center"
           >
-            <HeartHandshake className="h-5 w-5 shrink-0" />
+            <HeartHandshake className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
             <span>{responding ? 'Connecting...' : 'I Can Donate / Respond to Request'}</span>
           </button>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3">
             <a
               href={`tel:${cleanPhone}`}
-              className="py-3.5 px-4 rounded-2xl bg-red-600 hover:bg-red-700 active:scale-95 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-red-600/20 text-center transition-all"
+              className="py-3 sm:py-3.5 px-2 sm:px-4 rounded-2xl bg-red-600 hover:bg-red-700 active:scale-95 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md shadow-red-600/20 text-center transition-all cursor-pointer"
             >
-              <PhoneCall className="h-4 w-4 shrink-0" />
+              <PhoneCall className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
               <span>{t('callAttendant')}</span>
             </a>
 
@@ -146,23 +146,23 @@ export default function RequestDetailPage() {
               href={directWhatsAppUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="py-3.5 px-4 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] active:scale-95 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md text-center transition-all"
+              className="py-3 sm:py-3.5 px-2 sm:px-4 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] active:scale-95 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md text-center transition-all cursor-pointer"
             >
-              <MessageCircle className="h-4 w-4 shrink-0" />
+              <MessageCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
               <span>{t('chatWhatsApp')}</span>
             </a>
           </div>
         </div>
 
         {/* Share Button */}
-        <div className="pt-4 border-t border-zinc-100 dark:border-zinc-800">
+        <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800">
           <a
             href={`https://api.whatsapp.com/send?text=${shareText}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full py-3 px-4 rounded-2xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-black text-xs flex items-center justify-center gap-2 transition-all"
+            className="w-full py-2.5 sm:py-3 px-4 rounded-2xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-black text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
           >
-            <Share2 className="h-4 w-4" />
+            <Share2 className="h-4 w-4 shrink-0" />
             <span>{t('forwardWhatsApp')}</span>
           </a>
         </div>
@@ -170,11 +170,11 @@ export default function RequestDetailPage() {
       </div>
 
       {/* Recommended Donors Section */}
-      <div className="space-y-4 pt-4">
-        <h2 className="text-xl font-black text-zinc-900 dark:text-white">
+      <div className="space-y-3 pt-2">
+        <h2 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-white">
           {t('findDonorsHeader')} ({request.blood_group})
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-5">
           {compatibleDonors.map(d => (
             <DonorCard key={d.id} donor={d} />
           ))}

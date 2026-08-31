@@ -145,23 +145,23 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
+    <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 sm:space-y-8">
       
       {/* Admin Quick Portal Access Banner */}
       {isAdmin && (
-        <div className="p-6 bg-gradient-to-r from-zinc-900 to-zinc-800 rounded-3xl text-white shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border border-zinc-700">
+        <div className="p-4 sm:p-6 bg-gradient-to-r from-zinc-900 to-zinc-800 rounded-3xl text-white shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4 border border-zinc-700">
           <div className="space-y-1">
-            <span className="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-black inline-flex items-center gap-1.5 border border-amber-500/30">
+            <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] sm:text-xs font-black inline-flex items-center gap-1.5 border border-amber-500/30">
               <ShieldCheck className="h-3.5 w-3.5" /> Administrator Mode
             </span>
-            <h3 className="text-xl font-black">Platform Moderation & Verification Portal</h3>
+            <h3 className="text-lg sm:text-xl font-black">Platform Moderation & Verification Portal</h3>
             <p className="text-xs text-zinc-300 max-w-xl">
               Access the master administrative console to verify licensed blood banks, moderate open requests, and review reports.
             </p>
           </div>
           <Link
             href="/admin"
-            className="px-5 py-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs rounded-2xl shadow-lg shrink-0 flex items-center gap-1.5 transition-all hover:scale-102 cursor-pointer"
+            className="w-full sm:w-auto px-5 py-2.5 sm:py-3 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-xs rounded-2xl shadow-lg shrink-0 flex items-center justify-center gap-1.5 transition-all hover:scale-102 cursor-pointer text-center"
           >
             <ShieldCheck className="h-4 w-4" /> Open Admin Console
           </Link>
@@ -170,19 +170,19 @@ export default function DashboardPage() {
 
       {/* Non-Donor Customer Callout Banner (Only for regular customers who are NOT blood banks) */}
       {!isDonor && !isBloodBank && !isAdmin && (
-        <div className="p-6 bg-gradient-to-r from-red-600 to-rose-700 rounded-3xl text-white shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="p-4 sm:p-6 bg-gradient-to-r from-red-600 to-rose-700 rounded-3xl text-white shadow-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
           <div className="space-y-1">
-            <span className="px-3 py-1 rounded-full bg-white/20 text-xs font-black inline-flex items-center gap-1.5">
+            <span className="px-2.5 py-0.5 rounded-full bg-white/20 text-[10px] sm:text-xs font-black inline-flex items-center gap-1.5">
               <Heart className="h-3.5 w-3.5" /> Become an Active Life Saver
             </span>
-            <h3 className="text-xl font-black">Register as an Official Blood Donor</h3>
+            <h3 className="text-lg sm:text-xl font-black">Register as an Official Blood Donor</h3>
             <p className="text-xs text-red-100 max-w-xl">
               Complete your 1-minute medical declaration & blood group profile to receive emergency match alerts and help patients in need.
             </p>
           </div>
           <button
             onClick={() => setRegisterDonorModalOpen(true)}
-            className="px-5 py-3 bg-white text-red-700 hover:bg-red-50 font-black text-xs rounded-2xl shadow-lg shrink-0 flex items-center gap-1.5 transition-all hover:scale-102 cursor-pointer"
+            className="w-full sm:w-auto px-5 py-2.5 sm:py-3 bg-white text-red-700 hover:bg-red-50 font-black text-xs rounded-2xl shadow-lg shrink-0 flex items-center justify-center gap-1.5 transition-all hover:scale-102 cursor-pointer text-center"
           >
             <UserPlus className="h-4 w-4" /> Complete Donor Registration
           </button>
@@ -190,9 +190,9 @@ export default function DashboardPage() {
       )}
 
       {/* Header / Hero Stats */}
-      <div className="p-6 sm:p-8 bg-gradient-to-r from-red-600 to-red-700 rounded-3xl text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-        <div className="space-y-2">
-          <span className="px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-bold uppercase tracking-wider">
+      <div className="p-4 sm:p-8 bg-gradient-to-r from-red-600 to-red-700 rounded-3xl text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6">
+        <div className="space-y-1.5 sm:space-y-2">
+          <span className="px-2.5 py-0.5 sm:px-3 sm:py-1 bg-white/20 backdrop-blur-md rounded-full text-[10px] sm:text-xs font-bold uppercase tracking-wider">
             {isBloodBank 
               ? 'Official Registered Blood Bank' 
               : isAdmin 
@@ -201,20 +201,20 @@ export default function DashboardPage() {
                   ? 'Active Voluntary Donor'
                   : 'Community Member'}
           </span>
-          <h1 className="text-3xl font-black">
+          <h1 className="text-xl sm:text-3xl font-black leading-tight">
             {t('welcomeBack')}, {user.full_name}!
           </h1>
-          <p className="text-xs text-red-100 max-w-xl">
+          <p className="text-[11px] sm:text-xs text-red-100 max-w-xl">
             Location: {user.city}, {user.state} | Registered since {formatDate(user.created_at)}
           </p>
         </div>
 
         {/* Quick Action Toggle for Donors */}
         {donorProfile && !isBloodBank && (
-          <div className="p-4 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 space-y-2 min-w-[240px]">
-            <span className="text-xs font-bold block text-red-100">Donor Availability Toggle</span>
+          <div className="w-full sm:w-auto p-3.5 sm:p-4 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 space-y-1.5 sm:space-y-2 min-w-[240px]">
+            <span className="text-[11px] sm:text-xs font-bold block text-red-100">Donor Availability Toggle</span>
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-black">
+              <span className="text-xs sm:text-sm font-black">
                 {isAvailable ? 'AVAILABLE TO DONATE' : 'UNAVAILABLE'}
               </span>
               <button
@@ -233,7 +233,7 @@ export default function DashboardPage() {
         {isBloodBank && (
           <button
             onClick={() => setStockUpdateOpen(true)}
-            className="px-5 py-3 bg-white text-red-700 hover:bg-red-50 font-extrabold text-xs rounded-2xl shadow-md flex items-center gap-2 cursor-pointer transition-all hover:scale-102"
+            className="w-full sm:w-auto px-5 py-2.5 sm:py-3 bg-white text-red-700 hover:bg-red-50 font-extrabold text-xs rounded-2xl shadow-md flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-102"
           >
             <Edit3 className="h-4 w-4" /> Update Blood Stock
           </button>
@@ -241,7 +241,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Main Action CTAs Bar (Tailored to Role) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         {isBloodBank ? (
           <>
             <button

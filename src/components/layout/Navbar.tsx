@@ -80,25 +80,25 @@ export function Navbar() {
     <>
       <header className="sticky top-0 z-40 w-full bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 transition-colors">
         
-        {/* 24x7 Emergency Help Ribbon (Compact on mobile) */}
-        <div className="bg-red-700 text-white text-[11px] font-bold py-1 px-3 sm:px-4">
-          <div className="max-w-7xl mx-auto flex items-center justify-between">
-            <div className="flex items-center gap-1.5 animate-pulse">
+        {/* 24x7 Emergency Help Ribbon (Compact on mobile, wraps safely if needed) */}
+        <div className="bg-red-700 text-white text-[10px] sm:text-[11px] font-bold py-1 px-2.5 sm:px-4">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-1.5 flex-wrap sm:flex-nowrap">
+            <div className="flex items-center gap-1.5 animate-pulse shrink-0">
               <span className="h-1.5 w-1.5 rounded-full bg-white inline-block"></span>
               <span className="hidden sm:inline">{t('emergencyBannerTitle')}</span>
-              <span className="sm:hidden font-black">Emergency 24x7:</span>
+              <span className="sm:hidden font-black">24x7 Emergency:</span>
             </div>
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
               <a 
                 href="tel:108" 
-                className="px-2 py-0.5 rounded-md bg-white/20 hover:bg-white text-white hover:text-red-700 font-black text-[10px] sm:text-xs flex items-center gap-1 transition-colors"
+                className="px-1.5 sm:px-2 py-0.5 rounded-md bg-white/20 hover:bg-white text-white hover:text-red-700 font-black text-[9px] sm:text-xs flex items-center gap-1 transition-colors"
               >
                 <PhoneCall className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                 108 (Ambulance)
               </a>
               <a 
                 href="tel:104" 
-                className="px-2 py-0.5 rounded-md bg-white/20 hover:bg-white text-white hover:text-red-700 font-black text-[10px] sm:text-xs flex items-center gap-1 transition-colors"
+                className="px-1.5 sm:px-2 py-0.5 rounded-md bg-white/20 hover:bg-white text-white hover:text-red-700 font-black text-[9px] sm:text-xs flex items-center gap-1 transition-colors"
               >
                 <PhoneCall className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                 104 (Blood)
@@ -107,28 +107,28 @@ export function Navbar() {
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-13 sm:h-16 flex items-center justify-between gap-1">
           
           {/* Left: Mobile Menu Toggle & Brand */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 min-w-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden p-1.5 rounded-xl text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+              className="md:hidden p-1.5 rounded-xl text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
             </button>
 
             {/* Brand Logo */}
-            <Link href="/" className="flex items-center gap-2 group shrink-0">
-              <div className="h-8 w-8 sm:h-10 sm:w-10 rounded-xl sm:rounded-2xl bg-red-600 text-white flex items-center justify-center shadow-md shadow-red-500/25 group-hover:scale-105 transition-transform">
-                <Droplet className="h-4.5 w-4.5 sm:h-6 sm:w-6 fill-current" />
+            <Link href="/" className="flex items-center gap-1.5 sm:gap-2 group shrink-0">
+              <div className="h-7 w-7 sm:h-10 sm:w-10 rounded-lg sm:rounded-2xl bg-red-600 text-white flex items-center justify-center shadow-md shadow-red-500/25 group-hover:scale-105 transition-transform">
+                <Droplet className="h-4 w-4 sm:h-6 sm:w-6 fill-current" />
               </div>
               <div className="flex flex-col">
-                <span className="text-lg sm:text-xl font-black tracking-tight text-zinc-900 dark:text-white leading-none">
+                <span className="text-base sm:text-xl font-black tracking-tight text-zinc-900 dark:text-white leading-none">
                   {t('brandName')}
                 </span>
-                <span className="text-[9px] sm:text-[10px] text-zinc-500 dark:text-zinc-400 font-bold hidden xs:inline">
+                <span className="text-[8px] sm:text-[10px] text-zinc-500 dark:text-zinc-400 font-bold hidden sm:inline">
                   {t('freeCommunity')}
                 </span>
               </div>
@@ -158,7 +158,7 @@ export function Navbar() {
           </nav>
 
           {/* Controls: Language, Theme & Auth */}
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             
             {/* Desktop Action CTA */}
             {isBloodBank ? (
@@ -193,7 +193,7 @@ export function Navbar() {
             <ThemeToggle />
 
             {user ? (
-              <div className="flex items-center gap-1 sm:gap-2 relative">
+              <div className="flex items-center gap-1 relative">
                 {/* Notification Button */}
                 <button
                   onClick={() => setNotifOpen(!notifOpen)}
@@ -202,7 +202,7 @@ export function Navbar() {
                 >
                   <Bell className="h-4 w-4 sm:h-5 sm:w-5" />
                   {unreadNotifCount > 0 && (
-                    <span className="absolute top-1 right-1 h-3.5 w-3.5 rounded-full bg-red-600 text-white text-[9px] font-bold flex items-center justify-center animate-pulse">
+                    <span className="absolute top-0.5 right-0.5 h-3.5 w-3.5 rounded-full bg-red-600 text-white text-[9px] font-bold flex items-center justify-center animate-pulse">
                       {unreadNotifCount}
                     </span>
                   )}
@@ -211,7 +211,7 @@ export function Navbar() {
                 {/* User Account Link */}
                 <Link
                   href="/dashboard"
-                  className="flex items-center gap-1.5 p-1 sm:p-1.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 transition-colors cursor-pointer"
+                  className="flex items-center gap-1 sm:gap-1.5 p-1 sm:p-1.5 rounded-xl hover:bg-zinc-100 dark:hover:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 transition-colors cursor-pointer"
                 >
                   <div className="h-6 w-6 sm:h-7 sm:w-7 rounded-lg bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 font-black text-xs flex items-center justify-center overflow-hidden">
                     {user.avatar_url ? (
@@ -257,13 +257,13 @@ export function Navbar() {
               <div className="flex items-center gap-1">
                 <Link
                   href="/login"
-                  className="px-2.5 py-1.5 text-xs font-bold text-zinc-700 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white transition-colors"
+                  className="px-2 py-1 sm:px-2.5 sm:py-1.5 text-xs font-bold text-zinc-700 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white transition-colors"
                 >
                   {t('logIn')}
                 </Link>
                 <Link
                   href="/register"
-                  className="hidden sm:inline-block px-3.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:text-zinc-900 text-white text-xs font-black transition-all shadow-xs"
+                  className="hidden xs:inline-block px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:text-zinc-900 text-white text-xs font-black transition-all shadow-xs"
                 >
                   {t('register')}
                 </Link>

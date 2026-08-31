@@ -32,18 +32,18 @@ export function DonorCard({ donor }: DonorCardProps) {
   const whatsappUrl = `https://wa.me/${cleanPhone.replace('+', '')}?text=${whatsappMessage}`;
 
   return (
-    <div className="bg-white dark:bg-zinc-900 rounded-2xl sm:rounded-3xl border border-zinc-200/80 dark:border-zinc-800 p-4 sm:p-5 shadow-xs hover:shadow-md hover:border-red-400 dark:hover:border-red-600 transition-all flex flex-col justify-between relative overflow-hidden">
+    <div className="bg-white dark:bg-zinc-900 rounded-2xl sm:rounded-3xl border border-zinc-200/80 dark:border-zinc-800 p-3.5 sm:p-5 shadow-xs hover:shadow-md hover:border-red-400 dark:hover:border-red-600 transition-all flex flex-col justify-between relative overflow-hidden">
       
       {/* Top Accent Strip */}
       <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-red-600 via-rose-500 to-red-600" />
 
       <div className="space-y-3 sm:space-y-4">
         {/* Top Row: Blood Group + Name + Location */}
-        <div className="flex items-start justify-between gap-2.5 pt-1">
-          <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex items-start justify-between gap-2 pt-1">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             {/* Avatar */}
             <div className="relative shrink-0">
-              <div className="h-11 w-11 sm:h-14 sm:w-14 rounded-xl sm:rounded-2xl bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300 font-black text-base sm:text-xl flex items-center justify-center border border-red-200 dark:border-red-900 shadow-xs overflow-hidden">
+              <div className="h-10 w-10 sm:h-14 sm:w-14 rounded-xl sm:rounded-2xl bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300 font-black text-sm sm:text-xl flex items-center justify-center border border-red-200 dark:border-red-900 shadow-xs overflow-hidden">
                 {profile?.avatar_url ? (
                   <img src={profile.avatar_url} alt={profile.full_name} className="h-full w-full object-cover" />
                 ) : (
@@ -58,8 +58,8 @@ export function DonorCard({ donor }: DonorCardProps) {
             </div>
 
             {/* Name and City */}
-            <div>
-              <h3 className="text-sm sm:text-base font-black text-zinc-900 dark:text-zinc-100 flex items-center gap-1 leading-tight">
+            <div className="min-w-0 pr-1">
+              <h3 className="text-sm sm:text-base font-black text-zinc-900 dark:text-zinc-100 flex items-center gap-1 leading-tight truncate">
                 {profile?.full_name || 'Voluntary Donor'}
               </h3>
               
@@ -77,13 +77,13 @@ export function DonorCard({ donor }: DonorCardProps) {
           </div>
 
           {/* Blood Group Badge */}
-          <div className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl sm:rounded-2xl bg-red-600 text-white font-black text-base sm:text-xl shadow-md shadow-red-600/20 shrink-0 flex flex-col items-center leading-none">
+          <div className="px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl sm:rounded-2xl bg-red-600 text-white font-black text-base sm:text-xl shadow-md shadow-red-600/20 shrink-0 flex flex-col items-center leading-none">
             <span>{donor.blood_group}</span>
           </div>
         </div>
 
         {/* Status Badges */}
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs">
+        <div className="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-xs">
           {donor.availability_status === 'AVAILABLE' && (
             <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg sm:rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-extrabold flex items-center gap-1">
               <CheckCircle2 className="h-3 w-3" />
@@ -117,7 +117,7 @@ export function DonorCard({ donor }: DonorCardProps) {
         {/* Call Button */}
         <a
           href={`tel:${cleanPhone}`}
-          className="py-2.5 sm:py-3 px-2 sm:px-3 rounded-xl sm:rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center"
+          className="py-2.5 sm:py-3 px-2 sm:px-3 rounded-xl sm:rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center cursor-pointer"
         >
           <PhoneCall className="h-3.5 w-3.5 shrink-0" />
           <span>{t('callDonor')}</span>
@@ -128,7 +128,7 @@ export function DonorCard({ donor }: DonorCardProps) {
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="py-2.5 sm:py-3 px-2 sm:px-3 rounded-xl sm:rounded-2xl bg-[#25D366] hover:bg-[#20ba59] active:scale-95 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center"
+          className="py-2.5 sm:py-3 px-2 sm:px-3 rounded-xl sm:rounded-2xl bg-[#25D366] hover:bg-[#20ba59] active:scale-95 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center cursor-pointer"
         >
           <MessageCircle className="h-3.5 w-3.5 shrink-0" />
           <span>{t('chatWhatsApp')}</span>

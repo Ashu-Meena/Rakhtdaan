@@ -16,17 +16,17 @@ export function Footer() {
   const isDonor = Boolean(donorProfile) || user?.role === 'donor';
 
   return (
-    <footer className="bg-zinc-950 text-zinc-300 pt-12 pb-28 lg:pb-12 border-t border-zinc-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+    <footer className="bg-zinc-950 text-zinc-300 pt-8 sm:pt-12 pb-24 lg:pb-12 border-t border-zinc-800">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
         
         {/* Top Emergency Action Bar */}
-        <div className="bg-zinc-900 rounded-3xl border border-zinc-800 p-6 sm:p-8">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="bg-zinc-900 rounded-3xl border border-zinc-800 p-4 sm:p-8">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6">
             <div className="space-y-1 max-w-xl">
-              <span className="text-xs font-black px-2.5 py-1 bg-red-600/20 text-red-400 border border-red-500/30 rounded-lg uppercase tracking-wider">
+              <span className="text-[10px] sm:text-xs font-black px-2.5 py-0.5 sm:py-1 bg-red-600/20 text-red-400 border border-red-500/30 rounded-lg uppercase tracking-wider">
                 {t('hotlinesTitle')}
               </span>
-              <h3 className="text-xl sm:text-2xl font-black text-white">
+              <h3 className="text-lg sm:text-2xl font-black text-white">
                 {t('emergencyHelpFooter')}
               </h3>
               <p className="text-xs text-zinc-400">
@@ -34,12 +34,12 @@ export function Footer() {
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full md:w-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 w-full md:w-auto">
               {EMERGENCY_HELPLINES.map(h => (
                 <a
                   key={h.number}
                   href={`tel:${h.number}`}
-                  className={`p-3 rounded-2xl ${h.color} flex items-center justify-center gap-2.5 font-black text-sm shadow-md transition-transform hover:scale-102`}
+                  className={`p-3 rounded-2xl ${h.color} flex items-center justify-center gap-2.5 font-black text-xs sm:text-sm shadow-md transition-transform active:scale-95 hover:scale-102 cursor-pointer`}
                 >
                   <PhoneCall className="h-4 w-4 shrink-0" />
                   <div className="text-left">

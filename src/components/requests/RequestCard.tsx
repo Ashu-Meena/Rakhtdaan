@@ -54,7 +54,7 @@ export function RequestCard({ request }: RequestCardProps) {
           : isUrgent 
             ? 'border-amber-400 dark:border-amber-600 shadow-xs' 
             : 'border-zinc-200/80 dark:border-zinc-800 shadow-xs'
-    } p-4 sm:p-5 relative overflow-hidden flex flex-col justify-between transition-all hover:border-red-500`}>
+    } p-3.5 sm:p-5 relative overflow-hidden flex flex-col justify-between transition-all hover:border-red-500`}>
       
       {/* Top Accent Strip */}
       <div className={`absolute top-0 left-0 right-0 h-1.5 ${
@@ -71,14 +71,14 @@ export function RequestCard({ request }: RequestCardProps) {
         
         {/* Donor Compatibility Callout Badge */}
         {isCompatible && (
-          <div className="px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 font-extrabold text-[11px] flex items-center gap-1.5 border border-emerald-300 dark:border-emerald-800 w-fit">
-            <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+          <div className="px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 font-extrabold text-[10px] sm:text-[11px] flex items-center gap-1.5 border border-emerald-300 dark:border-emerald-800 w-fit">
+            <Sparkles className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
             <span>You Can Save This Patient ({donorProfile?.blood_group} &rarr; {request.blood_group})</span>
           </div>
         )}
 
         {/* Top Badges & Required Blood Group */}
-        <div className="flex items-start justify-between gap-2.5">
+        <div className="flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {isCritical && (
               <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg sm:rounded-xl bg-red-600 text-white font-black text-[10px] sm:text-xs flex items-center gap-1 animate-pulse">
@@ -104,26 +104,26 @@ export function RequestCard({ request }: RequestCardProps) {
           </div>
 
           {/* Blood Group Badge */}
-          <div className="px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-xl sm:rounded-2xl bg-red-600 text-white font-black text-xl sm:text-2xl shadow-md shadow-red-600/30 shrink-0 flex flex-col items-center leading-none">
+          <div className="px-2.5 py-1 sm:px-3.5 sm:py-1.5 rounded-xl sm:rounded-2xl bg-red-600 text-white font-black text-lg sm:text-2xl shadow-md shadow-red-600/30 shrink-0 flex flex-col items-center leading-none">
             <span>{request.blood_group}</span>
           </div>
         </div>
 
         {/* Patient and Hospital Name */}
         <div className="space-y-0.5 sm:space-y-1">
-          <h3 className="text-base sm:text-lg font-black text-zinc-900 dark:text-white flex items-center gap-1.5 leading-tight">
-            <User className="h-4 w-4 text-red-600 shrink-0" />
+          <h3 className="text-sm sm:text-lg font-black text-zinc-900 dark:text-white flex items-center gap-1.5 leading-tight">
+            <User className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-red-600 shrink-0" />
             <span className="truncate">{request.patient_name}</span>
           </h3>
 
-          <p className="text-xs sm:text-xs font-extrabold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
+          <p className="text-xs font-extrabold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
             <Building2 className="h-3.5 w-3.5 text-red-500 shrink-0" />
             <span className="truncate">{request.hospital_name}</span>
           </p>
 
           <p className="text-[11px] sm:text-xs font-bold text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5">
             <MapPin className="h-3 w-3 text-zinc-400 shrink-0" />
-            <span>{request.city}, {request.state}</span>
+            <span className="truncate">{request.city}, {request.state}</span>
           </p>
         </div>
 
@@ -136,15 +136,15 @@ export function RequestCard({ request }: RequestCardProps) {
       </div>
 
       {/* Action Buttons: Call, Direct WhatsApp & Share */}
-      <div className="space-y-2 pt-3 sm:pt-4 border-t border-zinc-100 dark:border-zinc-800 mt-2">
+      <div className="space-y-2 pt-2.5 sm:pt-4 border-t border-zinc-100 dark:border-zinc-800 mt-2">
         <div className="grid grid-cols-2 gap-2">
           
           {/* 1-Tap Call */}
           <a
             href={`tel:${cleanPhone}`}
-            className="py-2.5 px-3 rounded-xl sm:rounded-2xl bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-900 text-xs font-black flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-95"
+            className="py-2.5 sm:py-3 px-2 sm:px-3 rounded-xl sm:rounded-2xl bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-900 text-xs font-black flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer text-center"
           >
-            <PhoneCall className="h-3.5 w-3.5 text-emerald-400 dark:text-emerald-600" />
+            <PhoneCall className="h-3.5 w-3.5 text-emerald-400 dark:text-emerald-600 shrink-0" />
             <span>{t('callNow')}</span>
           </a>
 
@@ -153,9 +153,9 @@ export function RequestCard({ request }: RequestCardProps) {
             href={directWhatsAppUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="py-2.5 px-3 rounded-xl sm:rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-xs transition-all"
+            className="py-2.5 sm:py-3 px-2 sm:px-3 rounded-xl sm:rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer text-center"
           >
-            <MessageCircle className="h-3.5 w-3.5 fill-current" />
+            <MessageCircle className="h-3.5 w-3.5 fill-current shrink-0" />
             <span>{t('whatsapp')}</span>
           </a>
         </div>
@@ -165,9 +165,9 @@ export function RequestCard({ request }: RequestCardProps) {
           href={whatsappShareUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition-colors"
+          className="w-full py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900 text-[11px] font-extrabold flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center"
         >
-          <Share2 className="h-3.5 w-3.5" />
+          <Share2 className="h-3.5 w-3.5 shrink-0" />
           <span>{t('shareWhatsApp')}</span>
         </a>
       </div>

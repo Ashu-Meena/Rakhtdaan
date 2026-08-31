@@ -42,14 +42,14 @@ function BloodRequestsContent() {
   });
 
   return (
-    <div className="bg-[#FAFAFA] dark:bg-zinc-950 min-h-screen py-6 sm:py-10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+    <div className="bg-[#FAFAFA] dark:bg-zinc-950 min-h-screen py-5 sm:py-10">
+      <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 space-y-5 sm:space-y-8">
         
         {/* Page Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
           <div className="space-y-1">
-            <h1 className="text-2xl sm:text-4xl font-black text-zinc-900 dark:text-white flex items-center gap-2.5">
-              <HeartHandshake className="h-6 w-6 sm:h-8 sm:w-8 text-red-600 shrink-0" />
+            <h1 className="text-xl sm:text-4xl font-black text-zinc-900 dark:text-white flex items-center gap-2">
+              <HeartHandshake className="h-5 w-5 sm:h-8 sm:w-8 text-red-600 shrink-0" />
               <span>
                 {isBloodBank 
                   ? 'Hospital & Emergency Blood Requests' 
@@ -69,7 +69,7 @@ function BloodRequestsContent() {
 
           <button
             onClick={() => setCreateModalOpen(true)}
-            className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 active:scale-95 text-white font-black text-xs sm:text-sm shadow-md shadow-red-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer"
+            className="w-full sm:w-auto px-5 py-3 sm:py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 active:scale-95 text-white font-black text-xs sm:text-sm shadow-md shadow-red-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer"
           >
             {isBloodBank ? (
               <>
@@ -86,11 +86,11 @@ function BloodRequestsContent() {
         </div>
 
         {/* Filters Toolbar */}
-        <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/80 dark:border-zinc-800 p-4 sm:p-6 space-y-4 shadow-xs">
+        <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200/80 dark:border-zinc-800 p-3.5 sm:p-6 space-y-3.5 sm:space-y-4 shadow-xs">
           
           {/* Blood Group Chips & Donor Compatible Shortcut */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
               <span className="text-xs font-black uppercase text-zinc-700 dark:text-zinc-300 block">
                 {t('filterByGroup')}
               </span>
@@ -102,7 +102,7 @@ function BloodRequestsContent() {
                     setShowCompatibleOnly(!showCompatibleOnly);
                     setSelectedGroup('ALL');
                   }}
-                  className={`px-3 py-1 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
+                  className={`w-full sm:w-auto px-3 py-1.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                     showCompatibleOnly
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
@@ -114,7 +114,7 @@ function BloodRequestsContent() {
               )}
             </div>
 
-            <div className="grid grid-cols-4 sm:grid-cols-9 gap-2">
+            <div className="grid grid-cols-4 sm:grid-cols-9 gap-1.5 sm:gap-2">
               <button
                 onClick={() => {
                   setSelectedGroup('ALL');
@@ -148,14 +148,13 @@ function BloodRequestsContent() {
           </div>
 
           {/* Urgency Level Tabs & City Filter */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-zinc-100 dark:border-zinc-800 text-xs font-bold">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-zinc-500 mr-1">{t('urgencyFilterLabel')}</span>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-3 border-t border-zinc-100 dark:border-zinc-800 text-xs font-bold">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
               {(['ALL', 'CRITICAL', 'URGENT', 'NORMAL'] as const).map(urgency => (
                 <button
                   key={urgency}
                   onClick={() => setUrgencyFilter(urgency)}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-xl transition-all cursor-pointer text-center ${
                     urgencyFilter === urgency 
                       ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-black shadow-xs' 
                       : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200'
@@ -173,7 +172,7 @@ function BloodRequestsContent() {
               <button
                 type="button"
                 onClick={() => setShowMyCityOnly(!showMyCityOnly)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition-all cursor-pointer shrink-0 ${
                   showMyCityOnly
                     ? 'bg-red-600 text-white shadow-xs'
                     : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700'
@@ -197,7 +196,7 @@ function BloodRequestsContent() {
             onAction={() => setCreateModalOpen(true)}
           />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
             {filteredRequests.map(req => (
               <RequestCard 
                 key={req.id} 

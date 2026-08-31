@@ -12,7 +12,7 @@ export function NotificationCenter({ onClose }: { onClose: () => void }) {
   const myNotifs = notifications.filter(n => n.user_id === user?.id);
 
   return (
-    <div className="w-80 sm:w-96 bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
+    <div className="w-[calc(100vw-1.5rem)] max-w-sm sm:w-96 bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
       
       {/* Header */}
       <div className="p-3.5 bg-zinc-50 dark:bg-zinc-800/80 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">

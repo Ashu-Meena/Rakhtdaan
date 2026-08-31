@@ -18,21 +18,37 @@
   }
 }
 
-/* Fast touch response without double-tap delay on mobile */
+/* Prevent accidental horizontal overflow across entire viewport */
+html, body {
+  max-width: 100%;
+  overflow-x: hidden;
+  position: relative;
+  width: 100%;
+}
+
+/* Fast touch response and tap optimization */
 html, body, button, a, input, select, textarea {
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Prevent iOS Safari from auto-zooming into form inputs on mobile */
+@media screen and (max-width: 640px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* Smooth native inertia scrolling on iOS */
 * {
   -webkit-overflow-scrolling: touch;
+  box-sizing: border-box;
 }
 
 /* Custom subtle scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
@@ -40,10 +56,11 @@ html, body, button, a, input, select, textarea {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(161, 161, 170, 0.4);
+  background: rgba(161, 161, 170, 0.35);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(161, 161, 170, 0.7);
+  background: rgba(161, 161, 170, 0.65);
 }
+

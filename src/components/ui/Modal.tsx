@@ -53,15 +53,15 @@ export function Modal({
 
       {/* Modal Dialog (Bottom Sheet on mobile, centered modal on tablet/desktop) */}
       <div className={cn(
-        'relative w-full bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-zinc-200 dark:border-zinc-800 p-5 sm:p-6 z-10 animate-in slide-in-from-bottom sm:zoom-in-95 duration-200 max-h-[92vh] sm:max-h-[85vh] flex flex-col',
+        'relative w-full bg-white dark:bg-zinc-900 rounded-t-3xl sm:rounded-3xl shadow-2xl border border-zinc-200 dark:border-zinc-800 p-4 sm:p-6 z-10 animate-in slide-in-from-bottom sm:zoom-in-95 duration-200 max-h-[90dvh] sm:max-h-[85vh] flex flex-col',
         maxWidths[maxWidth]
       )}>
         {/* Mobile Pull Indicator */}
-        <div className="sm:hidden w-10 h-1 rounded-full bg-zinc-300 dark:bg-zinc-700 mx-auto -mt-2 mb-3" />
+        <div className="sm:hidden w-10 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700 mx-auto -mt-1.5 mb-2.5 shrink-0 cursor-grab" />
 
         {/* Header */}
-        <div className="flex items-start justify-between pb-3 sm:pb-4 border-b border-zinc-100 dark:border-zinc-800 shrink-0">
-          <div>
+        <div className="flex items-start justify-between pb-3 sm:pb-4 border-b border-zinc-100 dark:border-zinc-800 shrink-0 gap-2">
+          <div className="min-w-0 pr-1">
             {title && (
               <h3 className="text-base sm:text-lg font-black text-zinc-900 dark:text-zinc-100 leading-tight">
                 {title}
@@ -75,7 +75,7 @@ export function Modal({
           </div>
           <button
             onClick={onClose}
-            className="rounded-xl p-1.5 text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition-colors shrink-0 -mr-1 -mt-1"
+            className="rounded-xl p-1.5 text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 transition-colors shrink-0 -mr-1 -mt-1 cursor-pointer"
           >
             <X className="h-5 w-5" />
             <span className="sr-only">Close</span>

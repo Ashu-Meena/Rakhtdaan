@@ -158,15 +158,15 @@ function RegisterContent() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto my-8 px-4 sm:px-6">
-      <div className="bg-white dark:bg-zinc-900 rounded-3xl border-2 border-zinc-200 dark:border-zinc-800 p-6 sm:p-10 shadow-2xl space-y-8">
+    <div className="max-w-2xl mx-auto my-5 sm:my-8 px-3.5 sm:px-6">
+      <div className="bg-white dark:bg-zinc-900 rounded-3xl border-2 border-zinc-200 dark:border-zinc-800 p-4 sm:p-10 shadow-2xl space-y-6 sm:space-y-8">
         
         {/* Header */}
-        <div className="text-center space-y-2">
-          <div className="h-14 w-14 rounded-2xl bg-red-600 text-white flex items-center justify-center mx-auto shadow-lg shadow-red-600/30">
-            {accountType === 'donor' ? <Heart className="h-7 w-7" /> : <Building2 className="h-7 w-7" />}
+        <div className="text-center space-y-1.5 sm:space-y-2">
+          <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-red-600 text-white flex items-center justify-center mx-auto shadow-lg shadow-red-600/30">
+            {accountType === 'donor' ? <Heart className="h-6 w-6 sm:h-7 sm:w-7" /> : <Building2 className="h-6 w-6 sm:h-7 sm:w-7" />}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-white">
+          <h1 className="text-xl sm:text-3xl font-black text-zinc-900 dark:text-white leading-tight">
             {accountType === 'donor' ? 'Official Voluntary Donor Registration' : 'Register Licensed Blood Bank / Hospital'}
           </h1>
           <p className="text-xs sm:text-sm text-zinc-500 max-w-md mx-auto">

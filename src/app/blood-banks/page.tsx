@@ -45,16 +45,16 @@ export default function BloodBanksPage() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-5 sm:space-y-8">
       
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
         <div className="space-y-1">
-          <h1 className="text-3xl font-black text-zinc-900 dark:text-white flex items-center gap-2.5">
-            <Building2 className="h-8 w-8 text-red-600" />
-            {t('bloodBanksTitle')}
+          <h1 className="text-xl sm:text-3xl font-black text-zinc-900 dark:text-white flex items-center gap-2">
+            <Building2 className="h-6 w-6 sm:h-8 sm:w-8 text-red-600 shrink-0" />
+            <span>{t('bloodBanksTitle')}</span>
           </h1>
-          <p className="text-sm text-zinc-500 max-w-2xl">
+          <p className="text-xs sm:text-sm text-zinc-500 max-w-2xl">
             {t('bloodBanksSub')}
           </p>
         </div>
@@ -62,34 +62,34 @@ export default function BloodBanksPage() {
         {user?.role === 'blood_bank' ? (
           <Link
             href="/dashboard"
-            className="px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-md flex items-center gap-2 transition-all hover:scale-102 cursor-pointer"
+            className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-md flex items-center justify-center gap-2 transition-all hover:scale-102 cursor-pointer"
           >
-            <Building2 className="h-5 w-5" />
-            {t('manageMyStock')}
+            <Building2 className="h-4 w-4 sm:h-5 sm:w-5" />
+            <span>{t('manageMyStock')}</span>
           </Link>
         ) : (!user || user?.role === 'admin') ? (
           <Link
             href="/register?type=blood_bank"
-            className="px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-md flex items-center gap-2 transition-all hover:scale-102 cursor-pointer"
+            className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-md flex items-center justify-center gap-2 transition-all hover:scale-102 cursor-pointer"
           >
-            <PlusCircle className="h-5 w-5" />
-            {t('registerBloodBankBtn')}
+            <PlusCircle className="h-4 w-4 sm:h-5 sm:w-5" />
+            <span>{t('registerBloodBankBtn')}</span>
           </Link>
         ) : null}
       </div>
 
       {/* Stock Filter Bar */}
-      <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 p-6 shadow-xs space-y-4">
+      <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 p-3.5 sm:p-6 shadow-xs space-y-3.5 sm:space-y-4">
         
         {/* Blood Group Chips Filter */}
         <div>
           <label className="block text-xs font-black uppercase tracking-wider text-zinc-500 mb-2">
             {t('filterByStock')}
           </label>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5 sm:gap-2">
             <button
               onClick={() => setSelectedGroup('ALL')}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 sm:px-3.5 rounded-xl text-xs font-bold transition-colors cursor-pointer text-center ${
                 selectedGroup === 'ALL' ? 'bg-red-600 text-white shadow-xs font-black' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'
               }`}
             >
@@ -99,11 +99,11 @@ export default function BloodBanksPage() {
               <button
                 key={bg}
                 onClick={() => setSelectedGroup(bg)}
-                className={`px-3.5 py-1.5 rounded-xl text-xs font-black transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 sm:px-3.5 rounded-xl text-xs font-black transition-colors cursor-pointer text-center ${
                   selectedGroup === bg ? 'bg-red-600 text-white shadow-xs' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300'
                 }`}
               >
-                {t('availableGroupUnits', { bg })}
+                {bg} Stock
               </button>
             ))}
           </div>
@@ -118,7 +118,7 @@ export default function BloodBanksPage() {
             <select
               value={selectedCity}
               onChange={(e) => setSelectedCity(e.target.value)}
-              className="flex-1 px-3 py-2 text-xs font-bold rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
+              className="flex-1 px-3 py-2.5 sm:py-2 text-xs font-bold rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
             >
               <option value="">{t('allCities')}</option>
               {allCities.map(c => (
@@ -138,7 +138,7 @@ export default function BloodBanksPage() {
                   setSelectedCity('Jaipur');
                 }
               }}
-              className="px-3 py-2 text-xs font-black rounded-xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/60 hover:bg-red-100 shrink-0 flex items-center gap-1 transition-colors cursor-pointer"
+              className="px-3 py-2.5 sm:py-2 text-xs font-black rounded-xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/60 hover:bg-red-100 shrink-0 flex items-center gap-1 transition-colors cursor-pointer"
             >
               <MapPin className="h-3.5 w-3.5" /> {t('nearMe')}
             </button>
@@ -160,7 +160,7 @@ export default function BloodBanksPage() {
           }}
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-6">
           {filteredBanks.map((b) => (
             <BloodBankStockCard
               key={b.id}

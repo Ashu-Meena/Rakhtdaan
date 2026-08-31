@@ -24,22 +24,22 @@ export default function EducationPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    <div className="max-w-5xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 sm:space-y-10">
       
-      <div className="space-y-3">
-        <h1 className="text-3xl sm:text-4xl font-black text-zinc-900 dark:text-white">
+      <div className="space-y-2 sm:space-y-3">
+        <h1 className="text-2xl sm:text-4xl font-black text-zinc-900 dark:text-white leading-tight">
           {t('educationTitle')}
         </h1>
-        <p className="text-sm text-zinc-500 max-w-3xl">
+        <p className="text-xs sm:text-sm text-zinc-500 max-w-3xl">
           {t('educationSub')}
         </p>
       </div>
 
       {/* Mandatory Disclaimer */}
-      <div className="p-5 bg-amber-50 dark:bg-amber-950/60 rounded-3xl border border-amber-200 dark:border-amber-900 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3">
-        <AlertTriangle className="h-6 w-6 text-amber-600 shrink-0 mt-0.5" />
+      <div className="p-4 sm:p-5 bg-amber-50 dark:bg-amber-950/60 rounded-3xl border border-amber-200 dark:border-amber-900 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5 sm:gap-3">
+        <AlertTriangle className="h-5 w-5 sm:h-6 sm:w-6 text-amber-600 shrink-0 mt-0.5" />
         <div className="space-y-1">
-          <strong className="block text-sm">Medical Professional Advice Required</strong>
+          <strong className="block text-xs sm:text-sm">Medical Professional Advice Required</strong>
           <p className="leading-relaxed">
             {APP_CONFIG.medicalDisclaimer}
           </p>
@@ -49,13 +49,13 @@ export default function EducationPage() {
       {/* ---------------------------------------------------------------- */}
       {/* INTERACTIVE ELIGIBILITY CHECKER QUIZ */}
       {/* ---------------------------------------------------------------- */}
-      <div className="bg-white dark:bg-zinc-900 rounded-3xl border-2 border-red-500/80 dark:border-red-500/60 p-6 sm:p-8 space-y-6 shadow-md">
+      <div className="bg-white dark:bg-zinc-900 rounded-3xl border-2 border-red-500/80 dark:border-red-500/60 p-4 sm:p-8 space-y-5 sm:space-y-6 shadow-md">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="space-y-1">
-            <span className="px-3 py-1 bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400 font-extrabold text-xs rounded-full inline-flex items-center gap-1.5">
+            <span className="px-2.5 py-0.5 sm:px-3 sm:py-1 bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400 font-extrabold text-[10px] sm:text-xs rounded-full inline-flex items-center gap-1.5">
               <HelpCircle className="h-3.5 w-3.5" /> {t('superEasy')}
             </span>
-            <h2 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-white">
+            <h2 className="text-lg sm:text-2xl font-black text-zinc-900 dark:text-white">
               {t('quizTitle')}
             </h2>
             <p className="text-xs text-zinc-500">
@@ -65,7 +65,7 @@ export default function EducationPage() {
 
           <button
             onClick={handleReset}
-            className="px-3.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="w-full sm:w-auto px-3.5 py-2 sm:py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" /> {t('clearFilter')}
           </button>

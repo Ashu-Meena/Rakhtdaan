@@ -56,93 +56,93 @@ function StockUpdateForm({ bloodBank, onClose }: { bloodBank: BloodBank; onClose
           1. Blood Groups Inventory (Available Units)
         </span>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
           
-          <div className="p-3 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900 space-y-1">
-            <span className="font-black text-red-700 dark:text-red-300 block">A+ Positive</span>
+          <div className="p-2.5 sm:p-3 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900 space-y-1">
+            <span className="font-black text-red-700 dark:text-red-300 block text-xs">A+ Positive</span>
             <input
               type="number"
               min="0"
               value={stockAPos}
               onChange={(e) => setStockAPos(parseInt(e.target.value) || 0)}
-              className="w-full px-2.5 py-1.5 font-extrabold rounded-lg bg-white dark:bg-zinc-900 border"
+              className="w-full px-2.5 py-1.5 font-extrabold rounded-lg bg-white dark:bg-zinc-900 border text-xs sm:text-sm"
             />
           </div>
 
-          <div className="p-3 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900 space-y-1">
-            <span className="font-black text-red-700 dark:text-red-300 block">A- Negative</span>
+          <div className="p-2.5 sm:p-3 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900 space-y-1">
+            <span className="font-black text-red-700 dark:text-red-300 block text-xs">A- Negative</span>
             <input
               type="number"
               min="0"
               value={stockANeg}
               onChange={(e) => setStockANeg(parseInt(e.target.value) || 0)}
-              className="w-full px-2.5 py-1.5 font-extrabold rounded-lg bg-white dark:bg-zinc-900 border"
+              className="w-full px-2.5 py-1.5 font-extrabold rounded-lg bg-white dark:bg-zinc-900 border text-xs sm:text-sm"
             />
           </div>
 
-          <div className="p-3 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900 space-y-1">
-            <span className="font-black text-red-700 dark:text-red-300 block">B+ Positive</span>
+          <div className="p-2.5 sm:p-3 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900 space-y-1">
+            <span className="font-black text-red-700 dark:text-red-300 block text-xs">B+ Positive</span>
             <input
               type="number"
               min="0"
               value={stockBPos}
               onChange={(e) => setStockBPos(parseInt(e.target.value) || 0)}
-              className="w-full px-2.5 py-1.5 font-extrabold rounded-lg bg-white dark:bg-zinc-900 border"
+              className="w-full px-2.5 py-1.5 font-extrabold rounded-lg bg-white dark:bg-zinc-900 border text-xs sm:text-sm"
             />
           </div>
 
-          <div className="p-3 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900 space-y-1">
-            <span className="font-black text-red-700 dark:text-red-300 block">B- Negative</span>
+          <div className="p-2.5 sm:p-3 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900 space-y-1">
+            <span className="font-black text-red-700 dark:text-red-300 block text-xs">B- Negative</span>
             <input
               type="number"
               min="0"
               value={stockBNeg}
               onChange={(e) => setStockBNeg(parseInt(e.target.value) || 0)}
-              className="w-full px-2.5 py-1.5 font-extrabold rounded-lg bg-white dark:bg-zinc-900 border"
+              className="w-full px-2.5 py-1.5 font-extrabold rounded-lg bg-white dark:bg-zinc-900 border text-xs sm:text-sm"
             />
           </div>
 
-          <div className="p-3 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900 space-y-1">
-            <span className="font-black text-red-700 dark:text-red-300 block">AB+ Positive</span>
+          <div className="p-2.5 sm:p-3 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900 space-y-1">
+            <span className="font-black text-red-700 dark:text-red-300 block text-xs">AB+ Positive</span>
             <input
               type="number"
               min="0"
               value={stockABPos}
               onChange={(e) => setStockABPos(parseInt(e.target.value) || 0)}
-              className="w-full px-2.5 py-1.5 font-extrabold rounded-lg bg-white dark:bg-zinc-900 border"
+              className="w-full px-2.5 py-1.5 font-extrabold rounded-lg bg-white dark:bg-zinc-900 border text-xs sm:text-sm"
             />
           </div>
 
-          <div className="p-3 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900 space-y-1">
-            <span className="font-black text-red-700 dark:text-red-300 block">AB- Negative</span>
+          <div className="p-2.5 sm:p-3 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900 space-y-1">
+            <span className="font-black text-red-700 dark:text-red-300 block text-xs">AB- Negative</span>
             <input
               type="number"
               min="0"
               value={stockABNeg}
               onChange={(e) => setStockABNeg(parseInt(e.target.value) || 0)}
-              className="w-full px-2.5 py-1.5 font-extrabold rounded-lg bg-white dark:bg-zinc-900 border"
+              className="w-full px-2.5 py-1.5 font-extrabold rounded-lg bg-white dark:bg-zinc-900 border text-xs sm:text-sm"
             />
           </div>
 
-          <div className="p-3 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900 space-y-1">
-            <span className="font-black text-red-700 dark:text-red-300 block">O+ Positive</span>
+          <div className="p-2.5 sm:p-3 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900 space-y-1">
+            <span className="font-black text-red-700 dark:text-red-300 block text-xs">O+ Positive</span>
             <input
               type="number"
               min="0"
               value={stockOPos}
               onChange={(e) => setStockOPos(parseInt(e.target.value) || 0)}
-              className="w-full px-2.5 py-1.5 font-extrabold rounded-lg bg-white dark:bg-zinc-900 border"
+              className="w-full px-2.5 py-1.5 font-extrabold rounded-lg bg-white dark:bg-zinc-900 border text-xs sm:text-sm"
             />
           </div>
 
-          <div className="p-3 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900 space-y-1">
-            <span className="font-black text-red-700 dark:text-red-300 block">O- Negative</span>
+          <div className="p-2.5 sm:p-3 bg-red-50 dark:bg-red-950/40 rounded-xl border border-red-200 dark:border-red-900 space-y-1">
+            <span className="font-black text-red-700 dark:text-red-300 block text-xs">O- Negative</span>
             <input
               type="number"
               min="0"
               value={stockONeg}
               onChange={(e) => setStockONeg(parseInt(e.target.value) || 0)}
-              className="w-full px-2.5 py-1.5 font-extrabold rounded-lg bg-white dark:bg-zinc-900 border"
+              className="w-full px-2.5 py-1.5 font-extrabold rounded-lg bg-white dark:bg-zinc-900 border text-xs sm:text-sm"
             />
           </div>
 
@@ -150,7 +150,7 @@ function StockUpdateForm({ bloodBank, onClose }: { bloodBank: BloodBank; onClose
       </div>
 
       {/* Blood Components Breakdowns */}
-      <div className="space-y-2 pt-2 border-t">
+      <div className="space-y-2 pt-2 border-t border-zinc-100 dark:border-zinc-800">
         <span className="font-extrabold text-zinc-800 dark:text-zinc-200 block text-xs uppercase tracking-wider">
           2. Component Inventory Breakdowns
         </span>
@@ -163,7 +163,7 @@ function StockUpdateForm({ bloodBank, onClose }: { bloodBank: BloodBank; onClose
               min="0"
               value={wholeBlood}
               onChange={(e) => setWholeBlood(parseInt(e.target.value) || 0)}
-              className="w-full p-2 rounded-xl border font-bold"
+              className="w-full p-2.5 rounded-xl border font-bold text-xs sm:text-sm bg-white dark:bg-zinc-900"
             />
           </div>
 
@@ -174,7 +174,7 @@ function StockUpdateForm({ bloodBank, onClose }: { bloodBank: BloodBank; onClose
               min="0"
               value={platelets}
               onChange={(e) => setPlatelets(parseInt(e.target.value) || 0)}
-              className="w-full p-2 rounded-xl border font-bold"
+              className="w-full p-2.5 rounded-xl border font-bold text-xs sm:text-sm bg-white dark:bg-zinc-900"
             />
           </div>
 
@@ -185,23 +185,23 @@ function StockUpdateForm({ bloodBank, onClose }: { bloodBank: BloodBank; onClose
               min="0"
               value={ffp}
               onChange={(e) => setFfp(parseInt(e.target.value) || 0)}
-              className="w-full p-2 rounded-xl border font-bold"
+              className="w-full p-2.5 rounded-xl border font-bold text-xs sm:text-sm bg-white dark:bg-zinc-900"
             />
           </div>
         </div>
       </div>
 
-      <div className="flex items-center justify-end gap-2 pt-3 border-t">
+      <div className="flex items-center justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800">
         <button
           type="button"
           onClick={onClose}
-          className="px-4 py-2 rounded-xl font-bold text-zinc-600"
+          className="px-4 py-2.5 rounded-xl font-bold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
         >
           Cancel
         </button>
         <button
           type="submit"
-          className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black flex items-center gap-1.5 shadow-md"
+          className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 active:scale-95 text-white font-black flex items-center gap-1.5 shadow-md cursor-pointer transition-all"
         >
           <Save className="h-4 w-4" /> Save Stock Inventory
         </button>

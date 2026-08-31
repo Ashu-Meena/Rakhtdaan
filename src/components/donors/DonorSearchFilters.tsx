@@ -90,41 +90,43 @@ export function DonorSearchFilters({
         </label>
 
         <div className="flex flex-col sm:flex-row gap-2">
-          <input
-            type="text"
-            placeholder={t('cityPlaceholder')}
-            value={filters.city || ''}
-            onChange={(e) => onChange({ ...filters, city: e.target.value || undefined })}
-            className="w-full px-3.5 py-2.5 sm:py-3 text-xs sm:text-sm font-bold rounded-xl sm:rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 focus:ring-2 focus:ring-red-500"
-          />
+          <div className="flex-1 flex gap-2">
+            <input
+              type="text"
+              placeholder={t('cityPlaceholder')}
+              value={filters.city || ''}
+              onChange={(e) => onChange({ ...filters, city: e.target.value || undefined })}
+              className="w-full px-3.5 py-2.5 sm:py-3 text-xs sm:text-sm font-bold rounded-xl sm:rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 focus:ring-2 focus:ring-red-500"
+            />
 
-          <button
-            type="button"
-            onClick={() => {
-              if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                  () => {
-                    onChange({ ...filters, city: 'Jaipur' });
-                  },
-                  () => {
-                    onChange({ ...filters, city: 'Jaipur' });
-                  }
-                );
-              } else {
-                onChange({ ...filters, city: 'Jaipur' });
-              }
-            }}
-            className="px-3.5 py-2.5 sm:py-3 text-xs font-black rounded-xl sm:rounded-2xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/60 hover:bg-red-100 shrink-0 flex items-center justify-center gap-1 transition-colors"
-            title="Auto-detect location"
-          >
-            <MapPin className="h-3.5 w-3.5" />
-            <span>Near Me</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (navigator.geolocation) {
+                  navigator.geolocation.getCurrentPosition(
+                    () => {
+                      onChange({ ...filters, city: 'Jaipur' });
+                    },
+                    () => {
+                      onChange({ ...filters, city: 'Jaipur' });
+                    }
+                  );
+                } else {
+                  onChange({ ...filters, city: 'Jaipur' });
+                }
+              }}
+              className="px-3 sm:px-3.5 py-2.5 sm:py-3 text-xs font-black rounded-xl sm:rounded-2xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/60 hover:bg-red-100 shrink-0 flex items-center justify-center gap-1 transition-colors cursor-pointer"
+              title="Auto-detect location"
+            >
+              <MapPin className="h-3.5 w-3.5" />
+              <span className="whitespace-nowrap">Near Me</span>
+            </button>
+          </div>
 
           <select
             value={filters.city || ''}
             onChange={(e) => onChange({ ...filters, city: e.target.value || undefined })}
-            className="px-3.5 py-2.5 sm:py-3 text-xs font-bold rounded-xl sm:rounded-2xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 shrink-0 cursor-pointer"
+            className="w-full sm:w-auto px-3.5 py-2.5 sm:py-3 text-xs font-bold rounded-xl sm:rounded-2xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 shrink-0 cursor-pointer"
           >
             <option value="">{t('popularCities')}</option>
             {POPULAR_CITIES.map(c => (

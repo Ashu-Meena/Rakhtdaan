@@ -42,46 +42,46 @@ export function ChatWindow({ connection }: { connection: Connection }) {
   };
 
   return (
-    <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 flex flex-col h-[500px] overflow-hidden shadow-sm">
+    <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 flex flex-col h-[480px] sm:h-[520px] overflow-hidden shadow-sm">
       
       {/* Header */}
-      <div className="p-4 bg-zinc-50 dark:bg-zinc-800/80 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-red-100 dark:bg-red-950 text-red-600 font-extrabold flex items-center justify-center">
+      <div className="p-3 sm:p-4 bg-zinc-50 dark:bg-zinc-800/80 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-red-100 dark:bg-red-950 text-red-600 font-extrabold flex items-center justify-center shrink-0">
             {partner?.full_name[0] || 'U'}
           </div>
-          <div>
-            <h4 className="text-sm font-extrabold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
-              {partner?.full_name}
+          <div className="min-w-0">
+            <h4 className="text-xs sm:text-sm font-extrabold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5 truncate">
+              <span className="truncate">{partner?.full_name}</span>
               {partnerDonorProfile?.blood_group && (
-                <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-black">
+                <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] sm:text-[10px] font-black shrink-0">
                   {partnerDonorProfile.blood_group}
                 </span>
               )}
             </h4>
-            <p className="text-xs text-zinc-500">
-              Location: {partner?.city}, {partner?.state}
+            <p className="text-[10px] sm:text-xs text-zinc-500 truncate">
+              {partner?.city}, {partner?.state}
             </p>
           </div>
         </div>
 
         <button
           onClick={() => setReportModalOpen(true)}
-          className="p-2 rounded-xl text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 text-xs font-semibold flex items-center gap-1 transition-colors"
+          className="p-1.5 sm:p-2 rounded-xl text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 text-xs font-semibold flex items-center gap-1 transition-colors shrink-0 cursor-pointer"
           title="Report User"
         >
           <ShieldAlert className="h-4 w-4" />
-          Report
+          <span className="hidden sm:inline">Report</span>
         </button>
       </div>
 
       {/* Safety Notice Strip */}
-      <div className="px-4 py-1.5 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-900 text-[11px] text-amber-800 dark:text-amber-300">
-        Safety First: Never transfer money or financial details. Blood donation is 100% voluntary and free.
+      <div className="px-3 sm:px-4 py-1.5 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-900 text-[10px] sm:text-[11px] text-amber-800 dark:text-amber-300">
+        Safety First: Blood donation is 100% voluntary & free. Never transfer money.
       </div>
 
       {/* Message Thread */}
-      <div className="flex-1 p-4 overflow-y-auto space-y-3">
+      <div className="flex-1 p-3 sm:p-4 overflow-y-auto space-y-2.5 sm:space-y-3 overscroll-contain">
         {connMessages.length === 0 ? (
           <div className="text-center py-12 text-xs text-zinc-400">
             Connection established. Say hello to arrange donation logistics!
@@ -94,14 +94,14 @@ export function ChatWindow({ connection }: { connection: Connection }) {
                 key={msg.id}
                 className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
               >
-                <div className={`max-w-[75%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed ${
+                <div className={`max-w-[85%] sm:max-w-[75%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed break-words ${
                   isMe
                     ? 'bg-red-600 text-white rounded-br-none shadow-xs'
                     : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 rounded-bl-none'
                 }`}>
                   {msg.content}
                 </div>
-                <span className="text-[10px] text-zinc-400 mt-1 px-1">
+                <span className="text-[9px] sm:text-[10px] text-zinc-400 mt-0.5 px-1">
                   {formatDateTime(msg.created_at)}
                 </span>
               </div>
@@ -111,18 +111,18 @@ export function ChatWindow({ connection }: { connection: Connection }) {
       </div>
 
       {/* Input Box */}
-      <form onSubmit={handleSend} className="p-3 border-t border-zinc-200 dark:border-zinc-800 flex items-center gap-2 bg-white dark:bg-zinc-900">
+      <form onSubmit={handleSend} className="p-2.5 sm:p-3 border-t border-zinc-200 dark:border-zinc-800 flex items-center gap-2 bg-white dark:bg-zinc-900">
         <input
           type="text"
-          placeholder="Type your message..."
+          placeholder="Type message..."
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
-          className="flex-1 px-4 py-2.5 text-xs font-medium rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-red-500"
+          className="flex-1 px-3.5 py-2.5 text-xs sm:text-sm font-medium rounded-xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-red-500"
         />
         <button
           type="submit"
           disabled={!inputText.trim()}
-          className="p-2.5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white transition-colors shadow-xs"
+          className="p-2.5 sm:p-3 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white transition-colors shadow-xs cursor-pointer active:scale-95 shrink-0"
         >
           <Send className="h-4 w-4" />
         </button>

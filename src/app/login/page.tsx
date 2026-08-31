@@ -48,15 +48,15 @@ function LoginContent() {
   };
 
   return (
-    <div className="max-w-md mx-auto my-12 px-4">
-      <div className="bg-white dark:bg-zinc-900 rounded-3xl border-2 border-zinc-200 dark:border-zinc-800 p-6 sm:p-8 shadow-xl space-y-6">
+    <div className="max-w-md mx-auto my-6 sm:my-12 px-3.5 sm:px-4">
+      <div className="bg-white dark:bg-zinc-900 rounded-3xl border-2 border-zinc-200 dark:border-zinc-800 p-4 sm:p-8 shadow-xl space-y-5 sm:space-y-6">
         
         {/* Header */}
         <div className="text-center space-y-1.5">
-          <div className="h-14 w-14 rounded-2xl bg-red-600 text-white flex items-center justify-center mx-auto shadow-lg shadow-red-600/30">
-            <Droplet className="h-8 w-8 fill-current" />
+          <div className="h-12 w-12 sm:h-14 sm:w-14 rounded-2xl bg-red-600 text-white flex items-center justify-center mx-auto shadow-lg shadow-red-600/30">
+            <Droplet className="h-6 w-6 sm:h-8 sm:w-8 fill-current" />
           </div>
-          <h1 className="text-2xl font-black text-zinc-900 dark:text-white">
+          <h1 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-white">
             {t('loginTitle')}
           </h1>
           <p className="text-xs text-zinc-500">

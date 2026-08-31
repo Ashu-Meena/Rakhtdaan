@@ -12,6 +12,7 @@ export default function MessagesPage() {
   const { user, connections, acceptConnectionRequest } = useAuth();
   const { t } = useLanguage();
   const [selectedConnId, setSelectedConnId] = useState<string | null>(null);
+  const [mobileView, setMobileView] = useState<'list' | 'chat'>('list');
 
   if (!user) {
     return (
@@ -25,16 +26,44 @@ export default function MessagesPage() {
   const activeConn = myConnections.find(c => c.id === selectedConnId) || myConnections[0];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
       
-      <div className="space-y-1">
-        <h1 className="text-3xl font-black text-zinc-900 dark:text-white flex items-center gap-2.5">
-          <MessageSquare className="h-8 w-8 text-red-600" />
-          {t('messagesTitle')}
-        </h1>
-        <p className="text-sm text-zinc-500">
-          {t('noConversationsSub')}
-        </p>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+        <div className="space-y-1">
+          <h1 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-white flex items-center gap-2.5">
+            <MessageSquare className="h-6 w-6 sm:h-8 sm:w-8 text-red-600 shrink-0" />
+            {t('messagesTitle')}
+          </h1>
+          <p className="text-xs sm:text-sm text-zinc-500">
+            {t('noConversationsSub')}
+          </p>
+        </div>
+
+        {/* Mobile View Switcher */}
+        {myConnections.length > 0 && (
+          <div className="lg:hidden flex items-center gap-2 bg-zinc-100 dark:bg-zinc-800 p-1 rounded-xl text-xs font-black">
+            <button
+              onClick={() => setMobileView('list')}
+              className={`px-3 py-1.5 rounded-lg transition-all ${
+                mobileView === 'list' 
+                  ? 'bg-white dark:bg-zinc-900 text-red-600 shadow-xs' 
+                  : 'text-zinc-500'
+              }`}
+            >
+              Conversations ({myConnections.length})
+            </button>
+            <button
+              onClick={() => setMobileView('chat')}
+              className={`px-3 py-1.5 rounded-lg transition-all ${
+                mobileView === 'chat' 
+                  ? 'bg-white dark:bg-zinc-900 text-red-600 shadow-xs' 
+                  : 'text-zinc-500'
+              }`}
+            >
+              Chat Window
+            </button>
+          </div>
+        )}
       </div>
 
       {myConnections.length === 0 ? (
@@ -44,10 +73,12 @@ export default function MessagesPage() {
           description={t('noConversationsSub')}
         />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
           
           {/* Connection List Sidebar */}
-          <div className="lg:col-span-4 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4 space-y-3">
+          <div className={`lg:col-span-4 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 sm:p-4 space-y-3 ${
+            mobileView === 'chat' ? 'hidden lg:block' : 'block'
+          }`}>
             <h3 className="font-extrabold text-xs uppercase tracking-wider text-zinc-400">
               {t('messagesNav')} ({myConnections.length})
             </h3>
@@ -61,7 +92,10 @@ export default function MessagesPage() {
                 return (
                   <div
                     key={c.id}
-                    onClick={() => setSelectedConnId(c.id)}
+                    onClick={() => {
+                      setSelectedConnId(c.id);
+                      setMobileView('chat');
+                    }}
                     className={`p-3 rounded-xl border cursor-pointer transition-all ${
                       isSelected 
                         ? 'border-red-600 bg-red-50/50 dark:bg-red-950/20 shadow-xs' 
@@ -69,7 +103,7 @@ export default function MessagesPage() {
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-extrabold text-xs text-zinc-900 dark:text-zinc-100">
+                      <span className="font-extrabold text-xs text-zinc-900 dark:text-zinc-100 truncate">
                         {partner?.full_name || 'Community Member'}
                       </span>
                       <Badge variant={c.status === 'ACCEPTED' ? 'success' : 'warning'} size="sm">
@@ -77,7 +111,7 @@ export default function MessagesPage() {
                       </Badge>
                     </div>
 
-                    <p className="text-[11px] text-zinc-500 mt-1">
+                    <p className="text-[11px] text-zinc-500 mt-1 truncate">
                       {partner?.city}, {partner?.state}
                     </p>
 
@@ -99,7 +133,7 @@ export default function MessagesPage() {
           </div>
 
           {/* Active Chat Window */}
-          <div className="lg:col-span-8">
+          <div className={`lg:col-span-8 ${mobileView === 'list' ? 'hidden lg:block' : 'block'}`}>
             {activeConn ? (
               <ChatWindow connection={activeConn} />
             ) : (

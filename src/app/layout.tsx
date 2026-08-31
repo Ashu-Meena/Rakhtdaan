@@ -77,7 +77,7 @@ export default function RootLayout({
         <LanguageProvider>
           <AuthProvider>
             <Navbar />
-            <main className="flex-1">
+            <main className="flex-1 pb-20 md:pb-0 w-full overflow-x-hidden">
               {children}
             </main>
             <Footer />

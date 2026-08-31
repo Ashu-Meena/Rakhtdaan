@@ -64,7 +64,7 @@ export function CreateRequestModal({ isOpen, onClose }: CreateRequestModalProps)
       description={t('requestModalSub')}
       maxWidth="md"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 max-h-[75vh] overflow-y-auto pr-1">
+      <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-4 max-h-[75vh] overflow-y-auto pr-1">
         
         {/* 1. Patient Name */}
         <div className="space-y-1">
@@ -72,14 +72,14 @@ export function CreateRequestModal({ isOpen, onClose }: CreateRequestModalProps)
             {t('patientNameLabel')}
           </label>
           <div className="relative">
-            <User className="h-4 w-4 text-zinc-400 absolute left-3 top-3" />
+            <User className="h-4 w-4 text-zinc-400 absolute left-3 top-3.5" />
             <input
               type="text"
               required
               placeholder={t('patientNamePlaceholder')}
               value={patientName}
               onChange={(e) => setPatientName(e.target.value)}
-              className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm font-bold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 focus:ring-2 focus:ring-red-500"
+              className="w-full pl-9 pr-3 py-2.5 sm:py-3 text-xs sm:text-sm font-bold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100 focus:ring-2 focus:ring-red-500"
             />
           </div>
         </div>
@@ -89,13 +89,13 @@ export function CreateRequestModal({ isOpen, onClose }: CreateRequestModalProps)
           <label className="block text-xs font-black text-zinc-800 dark:text-zinc-200">
             {t('bloodGroupNeededLabel')}
           </label>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
             {BLOOD_GROUPS.map((bg) => (
               <button
                 type="button"
                 key={bg}
                 onClick={() => setBloodGroup(bg)}
-                className={`py-2.5 rounded-2xl font-black text-sm transition-all border-2 ${
+                className={`py-2 sm:py-2.5 rounded-xl sm:rounded-2xl font-black text-xs sm:text-sm transition-all border-2 cursor-pointer ${
                   bloodGroup === bg 
                     ? 'bg-red-600 border-red-600 text-white shadow-md scale-102' 
                     : 'bg-zinc-100 dark:bg-zinc-800 border-transparent text-zinc-800 dark:text-zinc-200 hover:bg-zinc-200'
@@ -113,15 +113,15 @@ export function CreateRequestModal({ isOpen, onClose }: CreateRequestModalProps)
             <label className="block text-xs font-black text-zinc-800 dark:text-zinc-200">
               {t('unitsLabel')}
             </label>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               {[1, 2, 3, 4].map((num) => (
                 <button
                   type="button"
                   key={num}
                   onClick={() => setUnitsRequired(num)}
-                  className={`flex-1 py-2 rounded-xl font-black text-xs border-2 ${
+                  className={`flex-1 py-2 sm:py-2.5 rounded-xl font-black text-xs border-2 cursor-pointer transition-all ${
                     unitsRequired === num 
-                      ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white' 
+                      ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-900 border-zinc-900 dark:border-white shadow-xs' 
                       : 'bg-zinc-100 dark:bg-zinc-800 border-transparent text-zinc-700 dark:text-zinc-300'
                   }`}
                 >
@@ -138,7 +138,7 @@ export function CreateRequestModal({ isOpen, onClose }: CreateRequestModalProps)
             <select
               value={urgency}
               onChange={(e) => setUrgency(e.target.value as 'CRITICAL' | 'URGENT' | 'NORMAL')}
-              className="w-full px-3 py-2.5 text-xs font-bold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
+              className="w-full px-3 py-2.5 sm:py-3 text-xs sm:text-sm font-bold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
             >
               <option value="CRITICAL">🔴 {t('urgencyCritical')}</option>
               <option value="URGENT">🟡 {t('urgencyUrgent')}</option>
@@ -154,14 +154,14 @@ export function CreateRequestModal({ isOpen, onClose }: CreateRequestModalProps)
               {t('hospitalLabel')}
             </label>
             <div className="relative">
-              <Building2 className="h-4 w-4 text-zinc-400 absolute left-3 top-3" />
+              <Building2 className="h-4 w-4 text-zinc-400 absolute left-3 top-3.5" />
               <input
                 type="text"
                 required
                 placeholder={t('hospitalPlaceholder')}
                 value={hospitalName}
                 onChange={(e) => setHospitalName(e.target.value)}
-                className="w-full pl-9 pr-3 py-2.5 text-xs font-bold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
+                className="w-full pl-9 pr-3 py-2.5 sm:py-3 text-xs sm:text-sm font-bold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
               />
             </div>
           </div>
@@ -176,7 +176,7 @@ export function CreateRequestModal({ isOpen, onClose }: CreateRequestModalProps)
               placeholder={t('cityModalPlaceholder')}
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              className="w-full px-3 py-2.5 text-xs font-bold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
+              className="w-full px-3 py-2.5 sm:py-3 text-xs sm:text-sm font-bold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
             />
           </div>
         </div>
@@ -187,14 +187,14 @@ export function CreateRequestModal({ isOpen, onClose }: CreateRequestModalProps)
             {t('phoneLabel')}
           </label>
           <div className="relative">
-            <PhoneCall className="h-4 w-4 text-zinc-400 absolute left-3 top-3" />
+            <PhoneCall className="h-4 w-4 text-zinc-400 absolute left-3 top-3.5" />
             <input
               type="tel"
               required
               placeholder={t('phonePlaceholder')}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full pl-9 pr-3 py-2.5 text-xs sm:text-sm font-bold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
+              className="w-full pl-9 pr-3 py-2.5 sm:py-3 text-xs sm:text-sm font-bold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
             />
           </div>
         </div>
@@ -209,7 +209,7 @@ export function CreateRequestModal({ isOpen, onClose }: CreateRequestModalProps)
             placeholder={t('notePlaceholder')}
             value={additionalNote}
             onChange={(e) => setAdditionalNote(e.target.value)}
-            className="w-full px-3 py-2 text-xs font-semibold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
+            className="w-full px-3 py-2.5 text-xs sm:text-sm font-semibold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
           />
         </div>
 
@@ -218,15 +218,15 @@ export function CreateRequestModal({ isOpen, onClose }: CreateRequestModalProps)
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-3 rounded-2xl text-xs font-bold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            className="px-4 py-3 rounded-2xl text-xs font-bold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
           >
             {t('cancel')}
           </button>
           <button
             type="submit"
-            className="flex-1 sm:flex-none px-6 py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-black text-sm shadow-lg shadow-red-600/30 flex items-center justify-center gap-2 transition-all"
+            className="flex-1 sm:flex-none px-6 py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 active:scale-95 text-white font-black text-xs sm:text-sm shadow-lg shadow-red-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer"
           >
-            <PlusCircle className="h-5 w-5" />
+            <PlusCircle className="h-4 w-4 sm:h-5 sm:w-5" />
             <span>{t('publishRequest')}</span>
           </button>
         </div>
