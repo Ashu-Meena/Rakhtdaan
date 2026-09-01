@@ -128,7 +128,7 @@ export function Navbar() {
                 <span className="text-base sm:text-xl font-black tracking-tight text-zinc-900 dark:text-white leading-none">
                   {t('brandName')}
                 </span>
-                <span className="text-[8px] sm:text-[10px] text-zinc-500 dark:text-zinc-400 font-bold hidden sm:inline">
+                <span className="text-[8px] sm:text-[10px] text-zinc-500 dark:text-zinc-400 font-bold hidden lg:inline">
                   {t('freeCommunity')}
                 </span>
               </div>

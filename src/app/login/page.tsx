@@ -11,6 +11,7 @@ function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rolePreset = searchParams.get('role');
+  const redirectTo = searchParams.get('redirect') || '';
 
   const { login } = useAuth();
   const { t } = useLanguage();
@@ -37,7 +38,9 @@ function LoginContent() {
     setLoading(false);
 
     if (res.success) {
-      if (rolePreset === 'admin' || email.includes('admin')) {
+      if (redirectTo) {
+        router.push(redirectTo);
+      } else if (rolePreset === 'admin' || email.includes('admin')) {
         router.push('/admin');
       } else {
         router.push('/dashboard');
@@ -77,7 +80,7 @@ function LoginContent() {
               type="button"
               onClick={async () => {
                 await login('ashu.sharma@example.com', undefined, 'donor');
-                router.push('/dashboard');
+                router.push(redirectTo || '/dashboard');
               }}
               className="py-2.5 px-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs text-center shadow-xs transition-all cursor-pointer"
             >
@@ -88,7 +91,7 @@ function LoginContent() {
               type="button"
               onClick={async () => {
                 await login('admin@raktdaan.org', undefined, 'admin');
-                router.push('/admin');
+                router.push(redirectTo || '/admin');
               }}
               className="py-2.5 px-3 bg-zinc-900 hover:bg-black text-white font-bold rounded-xl text-xs text-center shadow-xs transition-all cursor-pointer"
             >
@@ -157,7 +160,7 @@ function LoginContent() {
             <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold">
               <ShieldCheck className="h-3.5 w-3.5" /> 256-bit Secure
             </span>
-            <Link href="/register" className="text-red-600 hover:underline font-bold">
+            <Link href={`/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ''}`} className="text-red-600 hover:underline font-bold">
               Forgot password?
             </Link>
           </div>

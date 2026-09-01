@@ -105,6 +105,44 @@ export default function CampaignsPage() {
       </div>
 
       {/* Campaigns Grid */}
+      {campaigns.length === 0 && (
+        <div className="flex flex-col items-center justify-center py-16 sm:py-24 px-4 text-center space-y-5">
+          <div className="h-16 w-16 rounded-3xl bg-red-100 dark:bg-red-950 flex items-center justify-center">
+            <Calendar className="h-8 w-8 text-red-500" />
+          </div>
+          <div className="space-y-2 max-w-md">
+            <h3 className="text-lg sm:text-xl font-black text-zinc-800 dark:text-white">
+              No Upcoming Campaigns Yet
+            </h3>
+            <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
+              {isOrganizer
+                ? 'Be the first to host a community blood donation drive! Click the button above to schedule one.'
+                : 'No blood donation drives are scheduled right now. Check back soon or register as a donor to get notified when one is announced near you.'}
+            </p>
+          </div>
+          {isOrganizer ? (
+            <button
+              onClick={() => setHostModalOpen(true)}
+              className="px-6 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-black text-xs shadow-md flex items-center gap-2 transition-all hover:scale-102 cursor-pointer"
+            >
+              <PlusCircle className="h-4 w-4" />
+              Host the First Drive
+            </button>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full max-w-sm text-xs">
+              <div className="p-3 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 text-left space-y-1">
+                <span className="font-black text-zinc-800 dark:text-zinc-200 block">📍 Rajasthan</span>
+                <span className="text-zinc-500">Campaigns typically held quarterly in Jaipur, Jodhpur &amp; Udaipur</span>
+              </div>
+              <div className="p-3 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 text-left space-y-1">
+                <span className="font-black text-zinc-800 dark:text-zinc-200 block">🔔 Stay Updated</span>
+                <span className="text-zinc-500">Register as a donor to receive alerts when drives are posted near you</span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         {campaigns.map((c) => {
           const isRegistered = registeredIds.includes(c.id);

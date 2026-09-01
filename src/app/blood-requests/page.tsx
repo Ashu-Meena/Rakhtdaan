@@ -15,7 +15,7 @@ function BloodRequestsContent() {
   const { bloodRequests, user, donorProfile } = useAuth();
   const { t } = useLanguage();
 
-  const [createModalOpen, setCreateModalOpen] = useState(() => searchParams.get('create') === 'true');
+  const [createModalOpen, setCreateModalOpen] = useState(() => searchParams.get('create') === 'true' && Boolean(user));
   const [selectedGroup, setSelectedGroup] = useState<BloodGroup | 'ALL'>('ALL');
   const [urgencyFilter, setUrgencyFilter] = useState<'ALL' | 'CRITICAL' | 'URGENT' | 'NORMAL'>('ALL');
   const [showCompatibleOnly, setShowCompatibleOnly] = useState(false);
@@ -68,7 +68,13 @@ function BloodRequestsContent() {
           </div>
 
           <button
-            onClick={() => setCreateModalOpen(true)}
+            onClick={() => {
+              if (!user) {
+                window.location.href = '/login?redirect=/blood-requests%3Fcreate%3Dtrue';
+                return;
+              }
+              setCreateModalOpen(true);
+            }}
             className="w-full sm:w-auto px-5 py-3 sm:py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 active:scale-95 text-white font-black text-xs sm:text-sm shadow-md shadow-red-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer"
           >
             {isBloodBank ? (

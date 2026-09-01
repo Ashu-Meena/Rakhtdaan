@@ -46,7 +46,7 @@ export function MobileNav() {
         { href: '/', label: t('home'), icon: Home },
         { href: '/find-donors', label: t('findDonors'), icon: Search },
         { href: '/blood-requests?create=true', label: t('needBlood'), icon: Droplet, isCenter: true },
-        { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
+        { href: '/blood-requests', label: 'Requests', icon: HeartHandshake },
         { href: user ? '/dashboard' : '/login', label: user ? t('account') : t('logIn'), icon: User },
       ];
 

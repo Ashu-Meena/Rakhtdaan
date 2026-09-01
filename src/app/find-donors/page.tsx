@@ -108,6 +108,29 @@ function FindDonorsContent() {
           </div>
         )}
 
+        {/* Guest Login Notice */}
+        {!user && (
+          <div className="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <span className="text-lg shrink-0">🔒</span>
+              <div>
+                <p className="text-xs font-black text-amber-800 dark:text-amber-200">Login to view contact details</p>
+                <p className="text-[11px] sm:text-xs text-amber-700 dark:text-amber-300 mt-0.5">
+                  Donor phone numbers and WhatsApp links are only visible to registered users. Register free in 2 minutes.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-2 shrink-0 w-full sm:w-auto">
+              <a href="/login?redirect=/find-donors" className="flex-1 sm:flex-initial text-center px-3 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200 text-xs font-black hover:bg-amber-50 transition-colors">
+                Log In
+              </a>
+              <a href="/register" className="flex-1 sm:flex-initial text-center px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black transition-colors">
+                Register Free
+              </a>
+            </div>
+          </div>
+        )}
+
         {/* Filter Toolbar */}
         <DonorSearchFilters
           filters={filters}
