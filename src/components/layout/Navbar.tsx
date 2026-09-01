@@ -107,10 +107,10 @@ export function Navbar() {
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-13 sm:h-16 flex items-center justify-between gap-1 min-w-0 overflow-hidden">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-13 sm:h-16 flex items-center gap-4 lg:gap-6 xl:gap-8">
           
           {/* Left: Mobile Menu Toggle & Brand */}
-          <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
               className="lg:hidden p-1.5 rounded-xl text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
@@ -128,15 +128,15 @@ export function Navbar() {
                 <span className="text-base sm:text-xl font-black tracking-tight text-zinc-900 dark:text-white leading-none">
                   {t('brandName')}
                 </span>
-                <span className="text-[8px] sm:text-[10px] text-zinc-500 dark:text-zinc-400 font-bold hidden lg:inline">
+                <span className="text-[8px] sm:text-[10px] text-zinc-500 dark:text-zinc-400 font-bold hidden xl:block mt-0.5">
                   {t('freeCommunity')}
                 </span>
               </div>
             </Link>
           </div>
 
-          {/* Desktop Navigation Links — only lg+ to prevent overflow */}
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-1.5 flex-1 justify-center min-w-0 overflow-hidden">
+          {/* Desktop Navigation Links — only lg+ */}
+          <nav className="hidden lg:flex items-center gap-1 xl:gap-2 flex-1 justify-end overflow-hidden">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
               return (
@@ -158,7 +158,7 @@ export function Navbar() {
           </nav>
 
           {/* Controls: Language, Theme & Auth */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0 ml-auto lg:ml-0">
             
             {/* Desktop Action CTA — lg+ only */}
             {isBloodBank ? (
