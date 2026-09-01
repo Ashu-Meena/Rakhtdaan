@@ -82,9 +82,31 @@ function LoginContent() {
                 await login('ashu.sharma@example.com', undefined, 'donor');
                 router.push(redirectTo || '/dashboard');
               }}
-              className="py-2.5 px-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs text-center shadow-xs transition-all cursor-pointer"
+              className="py-2.5 px-3 bg-white dark:bg-zinc-800 border-2 border-red-100 hover:border-red-500 dark:border-zinc-700 dark:hover:border-red-500 text-zinc-900 dark:text-white font-bold rounded-xl text-xs text-center shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 group"
             >
-              🩸 {t('donorLoginBtn')}
+              <span className="text-base group-hover:scale-110 transition-transform">🩸</span> {t('donorLoginBtn') || 'Donor'}
+            </button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                await login('rotarybloodjaipur@example.org', undefined, 'blood_bank');
+                router.push(redirectTo || '/dashboard');
+              }}
+              className="py-2.5 px-3 bg-white dark:bg-zinc-800 border-2 border-blue-100 hover:border-blue-500 dark:border-zinc-700 dark:hover:border-blue-500 text-zinc-900 dark:text-white font-bold rounded-xl text-xs text-center shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 group"
+            >
+              <span className="text-base group-hover:scale-110 transition-transform">🏥</span> Blood Bank
+            </button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                await login('coordinator@cityhospital.example.org', undefined, 'hospital');
+                router.push(redirectTo || '/dashboard');
+              }}
+              className="py-2.5 px-3 bg-white dark:bg-zinc-800 border-2 border-emerald-100 hover:border-emerald-500 dark:border-zinc-700 dark:hover:border-emerald-500 text-zinc-900 dark:text-white font-bold rounded-xl text-xs text-center shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 group"
+            >
+              <span className="text-base group-hover:scale-110 transition-transform">🚑</span> Hospital
             </button>
 
             <button
@@ -93,9 +115,9 @@ function LoginContent() {
                 await login('admin@raktdaan.org', undefined, 'admin');
                 router.push(redirectTo || '/admin');
               }}
-              className="py-2.5 px-3 bg-zinc-900 hover:bg-black text-white font-bold rounded-xl text-xs text-center shadow-xs transition-all cursor-pointer"
+              className="py-2.5 px-3 bg-white dark:bg-zinc-800 border-2 border-zinc-200 hover:border-zinc-900 dark:border-zinc-700 dark:hover:border-zinc-300 text-zinc-900 dark:text-white font-bold rounded-xl text-xs text-center shadow-xs transition-all cursor-pointer flex items-center justify-center gap-2 group"
             >
-              🛡️ {t('adminLoginBtn')}
+              <span className="text-base group-hover:scale-110 transition-transform">🛡️</span> {t('adminLoginBtn') || 'Admin'}
             </button>
           </div>
         </div>

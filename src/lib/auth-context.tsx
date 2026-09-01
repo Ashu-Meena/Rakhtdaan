@@ -27,7 +27,7 @@ import {
   INITIAL_BLOOD_REQUESTS, 
   INITIAL_CAMPAIGNS, 
   INITIAL_BLOOD_BANKS, 
-  INITIAL_ANNOUNCEMENTS 
+  INITIAL_ANNOUNCEMENTS
 } from '@/lib/storage';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 
@@ -102,13 +102,14 @@ function createPersistentStore<T>(key: string, initialValue: T) {
 }
 
 // Dynamic Store Initializers: Database-first when Supabase configured, demo fixtures only when offline/unconfigured
-const initialProfiles: Profile[] = isSupabaseConfigured ? [] : INITIAL_PROFILES;
-const initialDonors: DonorProfile[] = isSupabaseConfigured ? [] : INITIAL_DONOR_PROFILES;
-const initialRequests: BloodRequest[] = isSupabaseConfigured ? [] : INITIAL_BLOOD_REQUESTS;
-const initialCampaigns: Campaign[] = isSupabaseConfigured ? [] : INITIAL_CAMPAIGNS;
-const initialBloodBanks: BloodBank[] = isSupabaseConfigured ? [] : INITIAL_BLOOD_BANKS;
-const initialAnnouncements: Announcement[] = isSupabaseConfigured ? [] : INITIAL_ANNOUNCEMENTS;
-const initialUser: Profile | null = isSupabaseConfigured ? null : INITIAL_PROFILES[1];
+const initialProfiles: Profile[] = INITIAL_PROFILES;
+const initialDonors: DonorProfile[] = INITIAL_DONOR_PROFILES;
+const initialRequests: BloodRequest[] = INITIAL_BLOOD_REQUESTS;
+const initialCampaigns: Campaign[] = INITIAL_CAMPAIGNS;
+const initialBloodBanks: BloodBank[] = INITIAL_BLOOD_BANKS;
+const initialAnnouncements: Announcement[] = INITIAL_ANNOUNCEMENTS;
+const initialReports: Report[] = [];
+const initialUser: Profile | null = INITIAL_PROFILES[1];
 
 // Stores
 const themeStore = createPersistentStore<'light' | 'dark' | 'system'>('theme', 'light');
@@ -222,8 +223,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const user = useSyncExternalStore(userStore.subscribe, userStore.getSnapshot, userStore.getServerSnapshot);
 
   // Derived profiles
-  const donorProfile = user ? (donorProfiles.find(d => d.id === user.id) || null) : null;
-  const bloodBankProfile = user ? (bloodBanks.find(b => b.user_id === user.id || (user.role === 'blood_bank' && b.id === 'bb-01')) || null) : null;
+  const donorProfile = user ? (donorProfiles.find(d => d.id === user.id) || (user.role === 'donor' || user.id === 'usr-donor-1' ? INITIAL_DONOR_PROFILES[0] : null)) : null;
+  const bloodBankProfile = user ? (bloodBanks.find(b => b.user_id === user.id || (user.role === 'blood_bank' && b.id === 'bb-01')) || (user.role === 'blood_bank' ? INITIAL_BLOOD_BANKS[0] : null)) : null;
 
   // Apply dark mode theme class to html element
   const applyTheme = useCallback((targetTheme: 'light' | 'dark' | 'system') => {
@@ -297,20 +298,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 }
               };
             });
-            bloodBanksStore.setValue(normalizedBanks);
+            if (normalizedBanks.length > 0) bloodBanksStore.setValue(normalizedBanks);
           }
-          if (campaignsRes.data) {
-            campaignsStore.setValue(campaignsRes.data as Campaign[]);
-          }
-          if (donorsRes.data) {
-            donorsStore.setValue(donorsRes.data as DonorProfile[]);
-          }
-          if (profilesRes.data) {
-            profilesStore.setValue(profilesRes.data as Profile[]);
-          }
-          if (annRes.data) {
-            announcementsStore.setValue(annRes.data as Announcement[]);
-          }
+
+          if (reqsRes.data && reqsRes.data.length > 0) requestsStore.setValue(reqsRes.data as BloodRequest[]);
+          if (campaignsRes.data && campaignsRes.data.length > 0) campaignsStore.setValue(campaignsRes.data as Campaign[]);
+          if (donorsRes.data && donorsRes.data.length > 0) donorsStore.setValue(donorsRes.data as DonorProfile[]);
+          if (profilesRes.data && profilesRes.data.length > 0) profilesStore.setValue(profilesRes.data as Profile[]);
+          if (annRes.data && annRes.data.length > 0) announcementsStore.setValue(annRes.data as Announcement[]);
 
           // Check live authenticated session
           const { data: { session } } = await supabase!.auth.getSession();
@@ -435,6 +430,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email: "rotarybloodjaipur@example.org",
         phone: "+91 141 270 1234",
         role: "blood_bank",
+        state: "Rajasthan",
+        district: "Jaipur",
+        city: "Jaipur",
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
+      };
+    } else if (roleType === 'hospital' || trimmedEmail.includes('hospital')) {
+      target = profiles.find(p => p.email.includes('hospital')) || {
+        id: "usr-hosp-01",
+        full_name: "City Hospital Coordinator",
+        email: "coordinator@cityhospital.example.org",
+        phone: "+91 141 555 1234",
+        role: "user",
         state: "Rajasthan",
         district: "Jaipur",
         city: "Jaipur",

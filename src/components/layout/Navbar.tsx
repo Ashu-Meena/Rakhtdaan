@@ -63,18 +63,33 @@ export function Navbar() {
         { href: '/education', label: t('educationNav'), icon: GraduationCap },
       ];
 
-  const allDrawerLinks = [
-    { href: '/', label: t('home'), icon: Droplet },
-    { href: '/find-donors', label: t('findDonors'), icon: Search },
-    { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
-    { href: '/blood-banks', label: t('bloodBanksNav'), icon: Building2 },
-    { href: '/campaigns', label: t('campaignsNav'), icon: Calendar },
-    { href: '/community', label: 'Community Stories', icon: Users },
-    { href: '/messages', label: 'Messages & Inquiries', icon: MessageSquare },
-    { href: '/education', label: t('educationNav'), icon: GraduationCap },
-    ...(isAdmin ? [{ href: '/admin', label: t('adminPortalBtn'), icon: ShieldCheck }] : []),
-    ...(isBloodBank ? [{ href: '/dashboard', label: 'Blood Stock Manager', icon: Building2 }] : []),
-  ];
+  const allDrawerLinks = isAdmin
+    ? [
+        { href: '/admin', label: t('adminPortalBtn'), icon: ShieldCheck },
+        { href: '/blood-banks', label: t('bloodBanksNav'), icon: Building2 },
+        { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
+        { href: '/find-donors', label: t('findDonors'), icon: Search },
+        { href: '/campaigns', label: t('campaignsNav'), icon: Calendar },
+      ]
+    : isBloodBank
+    ? [
+        { href: '/', label: t('home'), icon: Droplet },
+        { href: '/dashboard', label: 'Blood Stock Manager', icon: Building2 },
+        { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
+        { href: '/find-donors', label: t('findDonors'), icon: Search },
+        { href: '/campaigns', label: t('campaignsNav'), icon: Calendar },
+        { href: '/messages', label: 'Messages & Inquiries', icon: MessageSquare },
+      ]
+    : [
+        { href: '/', label: t('home'), icon: Droplet },
+        { href: '/find-donors', label: t('findDonors'), icon: Search },
+        { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
+        { href: '/blood-banks', label: t('bloodBanksNav'), icon: Building2 },
+        { href: '/campaigns', label: t('campaignsNav'), icon: Calendar },
+        { href: '/community', label: 'Community Stories', icon: Users },
+        { href: '/education', label: t('educationNav'), icon: GraduationCap },
+        ...(user ? [{ href: '/messages', label: 'Messages & Inquiries', icon: MessageSquare }] : []),
+      ];
 
   return (
     <>

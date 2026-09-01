@@ -111,7 +111,6 @@ export default function DashboardPage() {
     ? [
         { id: 'inventory', label: 'Blood Stock Inventory' },
         { id: 'requests', label: 'Hospital Blood Requests', count: myRequests.length },
-        { id: 'connections', label: 'Active Connections', count: myConnections.length },
       ]
     : isDonor
     ? [
@@ -241,6 +240,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Main Action CTAs Bar (Tailored to Role) */}
+      {!isAdmin && (
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
         {isBloodBank ? (
           <>
@@ -385,9 +385,12 @@ export default function DashboardPage() {
           </>
         )}
       </div>
+      )}
 
       {/* Tabs Navbar */}
-      <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
+      {!isAdmin && (
+        <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
+      )}
 
       {/* Tab: Blood Stock Inventory (For Blood Bank Accounts) */}
       {activeTab === 'inventory' && (
@@ -420,7 +423,7 @@ export default function DashboardPage() {
       )}
 
       {/* Tab 1: Overview */}
-      {activeTab === 'overview' && (
+      {!isAdmin && activeTab === 'overview' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             

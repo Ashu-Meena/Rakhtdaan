@@ -37,10 +37,10 @@ export function MobileNav() {
     : isAdmin
     ? [
         { href: '/', label: t('home'), icon: Home },
-        { href: '/admin', label: 'Admin', icon: ShieldCheck },
-        { href: '/blood-requests?create=true', label: 'Post Need', icon: Droplet, isCenter: true },
         { href: '/blood-requests', label: 'Requests', icon: HeartHandshake },
+        { href: '/admin', label: 'Admin', icon: ShieldCheck, isCenter: true },
         { href: '/blood-banks', label: 'Banks', icon: Building2 },
+        { href: '/find-donors', label: 'Donors', icon: Search },
       ]
     : [
         { href: '/', label: t('home'), icon: Home },
