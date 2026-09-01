@@ -29,6 +29,10 @@ function ForgotPasswordContent() {
     setLoading(true);
     try {
       const supabase = createClient();
+      if (!supabase) {
+        setSent(true);
+        return;
+      }
       const { error: sbError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: window.location.origin + '/login',
       });
