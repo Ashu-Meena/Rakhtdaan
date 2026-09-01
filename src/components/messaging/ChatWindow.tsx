@@ -1,13 +1,19 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Send, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { Send, ShieldAlert, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { Connection } from '@/types/database';
 import { useAuth } from '@/lib/auth-context';
 import { formatDateTime } from '@/lib/utils';
 import { Modal } from '@/components/ui/Modal';
 
-export function ChatWindow({ connection }: { connection: Connection }) {
+export function ChatWindow({ 
+  connection, 
+  onBack 
+}: { 
+  connection: Connection; 
+  onBack?: () => void;
+}) {
   const { user, messages, sendMessage, submitReport } = useAuth();
   const [inputText, setInputText] = useState('');
   const [reportModalOpen, setReportModalOpen] = useState(false);
@@ -46,7 +52,18 @@ export function ChatWindow({ connection }: { connection: Connection }) {
       
       {/* Header */}
       <div className="p-3 sm:p-4 bg-zinc-50 dark:bg-zinc-800/80 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          {onBack && (
+            <button
+              onClick={onBack}
+              className="lg:hidden p-1.5 -ml-1 rounded-xl text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors shrink-0 cursor-pointer"
+              title="Back to conversations"
+              aria-label="Back to conversations"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+          )}
+
           <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-red-100 dark:bg-red-950 text-red-600 font-extrabold flex items-center justify-center shrink-0">
             {partner?.full_name[0] || 'U'}
           </div>

@@ -135,7 +135,10 @@ export default function MessagesPage() {
           {/* Active Chat Window */}
           <div className={`lg:col-span-8 ${mobileView === 'list' ? 'hidden lg:block' : 'block'}`}>
             {activeConn ? (
-              <ChatWindow connection={activeConn} />
+              <ChatWindow 
+                connection={activeConn} 
+                onBack={() => setMobileView('list')}
+              />
             ) : (
               <div className="p-8 text-center text-xs text-zinc-500">{t('noConversationsSub')}</div>
             )}

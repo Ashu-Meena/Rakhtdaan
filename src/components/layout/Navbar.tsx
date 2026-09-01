@@ -248,7 +248,7 @@ export function Navbar() {
 
                 {/* Notification Center Popover */}
                 {notifOpen && (
-                  <div className="absolute right-0 top-12 z-50">
+                  <div className="fixed sm:absolute inset-x-2 sm:inset-x-auto sm:right-0 top-14 sm:top-12 z-50 flex justify-center sm:block">
                     <NotificationCenter onClose={() => setNotifOpen(false)} />
                   </div>
                 )}
