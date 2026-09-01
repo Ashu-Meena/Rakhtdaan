@@ -32,7 +32,6 @@ export function ThemeToggle({ className }: { className?: string }) {
         )}
       >
         <Sun className="h-4 w-4 shrink-0 transition-transform hover:rotate-45" />
-        <span className="hidden lg:inline text-[11px]">Light</span>
       </button>
 
       {/* Dark Mode Button */}
@@ -50,7 +49,6 @@ export function ThemeToggle({ className }: { className?: string }) {
         )}
       >
         <Moon className="h-4 w-4 shrink-0 transition-transform hover:-rotate-12" />
-        <span className="hidden lg:inline text-[11px]">Dark</span>
       </button>
 
       {/* System Mode Button */}
@@ -68,7 +66,6 @@ export function ThemeToggle({ className }: { className?: string }) {
         )}
       >
         <Monitor className="h-4 w-4 shrink-0" />
-        <span className="hidden lg:inline text-[11px]">Auto</span>
       </button>
     </div>
   );
