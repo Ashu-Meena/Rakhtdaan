@@ -107,13 +107,13 @@ export function Navbar() {
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-13 sm:h-16 flex items-center justify-between gap-1">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-13 sm:h-16 flex items-center justify-between gap-1 min-w-0 overflow-hidden">
           
           {/* Left: Mobile Menu Toggle & Brand */}
           <div className="flex items-center gap-1 sm:gap-2 min-w-0">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden p-1.5 rounded-xl text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
+              className="lg:hidden p-1.5 rounded-xl text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
@@ -135,8 +135,8 @@ export function Navbar() {
             </Link>
           </div>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-2">
+          {/* Desktop Navigation Links — only lg+ to prevent overflow */}
+          <nav className="hidden lg:flex items-center gap-1 xl:gap-1.5 flex-1 justify-center min-w-0 overflow-hidden">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
               return (
@@ -144,13 +144,13 @@ export function Navbar() {
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    'px-3.5 py-2 rounded-xl text-xs font-black transition-colors flex items-center gap-1.5',
+                    'px-2.5 xl:px-3.5 py-2 rounded-xl text-[11px] xl:text-xs font-black transition-colors flex items-center gap-1 xl:gap-1.5 whitespace-nowrap',
                     isActive
                       ? 'bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400 border border-red-200 dark:border-red-900'
                       : 'text-zinc-700 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-zinc-900'
                   )}
                 >
-                  <link.icon className="h-4 w-4 text-red-600" />
+                  <link.icon className="h-3.5 w-3.5 xl:h-4 xl:w-4 text-red-600 shrink-0" />
                   <span>{link.label}</span>
                 </Link>
               );
@@ -160,29 +160,29 @@ export function Navbar() {
           {/* Controls: Language, Theme & Auth */}
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             
-            {/* Desktop Action CTA */}
+            {/* Desktop Action CTA — lg+ only */}
             {isBloodBank ? (
               <Link
                 href="/dashboard"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black shadow-md shadow-red-600/25 transition-transform hover:scale-102 cursor-pointer"
+                className="hidden lg:inline-flex items-center gap-1.5 px-3 xl:px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[11px] xl:text-xs font-black shadow-md shadow-red-600/25 transition-transform hover:scale-102 cursor-pointer whitespace-nowrap"
               >
-                <Building2 className="h-4 w-4" />
+                <Building2 className="h-3.5 w-3.5 xl:h-4 xl:w-4 shrink-0" />
                 <span>{t('updateStockBtn')}</span>
               </Link>
             ) : isAdmin ? (
               <Link
                 href="/admin"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:text-zinc-900 text-white text-xs font-black shadow-md transition-transform hover:scale-102 cursor-pointer"
+                className="hidden lg:inline-flex items-center gap-1.5 px-3 xl:px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:text-zinc-900 text-white text-[11px] xl:text-xs font-black shadow-md transition-transform hover:scale-102 cursor-pointer whitespace-nowrap"
               >
-                <ShieldCheck className="h-4 w-4" />
+                <ShieldCheck className="h-3.5 w-3.5 xl:h-4 xl:w-4 shrink-0" />
                 <span>{t('adminPortalBtn')}</span>
               </Link>
             ) : (
               <Link
                 href="/blood-requests?create=true"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-black shadow-md shadow-red-600/25 transition-transform hover:scale-102 cursor-pointer"
+                className="hidden lg:inline-flex items-center gap-1.5 px-3 xl:px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[11px] xl:text-xs font-black shadow-md shadow-red-600/25 transition-transform hover:scale-102 cursor-pointer whitespace-nowrap"
               >
-                <PlusCircle className="h-4 w-4" />
+                <PlusCircle className="h-3.5 w-3.5 xl:h-4 xl:w-4 shrink-0" />
                 <span>{t('needBlood')}</span>
               </Link>
             )}
@@ -278,7 +278,7 @@ export function Navbar() {
       {/* MOBILE SLIDE-OVER DRAWER MENU (Phone Friendly) */}
       {/* ======================================================== */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 md:hidden flex">
+        <div className="fixed inset-0 z-50 lg:hidden flex">
           {/* Backdrop */}
           <div 
             className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity animate-in fade-in"
