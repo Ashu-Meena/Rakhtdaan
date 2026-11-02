@@ -11,7 +11,8 @@ import {
   Building2, 
   Calendar, 
   ShieldCheck, 
-  HeartHandshake 
+  HeartHandshake,
+  MessageSquare
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
@@ -32,21 +33,21 @@ export function MobileNav() {
         { href: '/dashboard', label: 'Stock', icon: Building2 },
         { href: '/blood-requests?create=true', label: 'Post Need', icon: Droplet, isCenter: true },
         { href: '/blood-requests', label: 'Requests', icon: HeartHandshake },
-        { href: '/campaigns', label: 'Camps', icon: Calendar },
+        { href: '/messages', label: 'Chat', icon: MessageSquare },
       ]
     : isAdmin
     ? [
         { href: '/', label: t('home'), icon: Home },
         { href: '/blood-requests', label: 'Requests', icon: HeartHandshake },
         { href: '/admin', label: 'Admin', icon: ShieldCheck, isCenter: true },
-        { href: '/blood-banks', label: 'Banks', icon: Building2 },
+        { href: '/messages', label: 'Chat', icon: MessageSquare },
         { href: '/find-donors', label: 'Donors', icon: Search },
       ]
     : [
         { href: '/', label: t('home'), icon: Home },
         { href: '/find-donors', label: t('findDonors'), icon: Search },
         { href: '/blood-requests?create=true', label: t('needBlood'), icon: Droplet, isCenter: true },
-        { href: '/blood-requests', label: 'Requests', icon: HeartHandshake },
+        { href: '/messages', label: 'Chat', icon: MessageSquare },
         { href: user ? '/dashboard' : '/login', label: user ? t('account') : t('logIn'), icon: User },
       ];
 

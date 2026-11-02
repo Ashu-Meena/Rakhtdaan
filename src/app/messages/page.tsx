@@ -1,41 +1,54 @@
 'use client';
 
-import React, { useState } from 'react';
-import { MessageSquare, HeartHandshake } from 'lucide-react';
+import React, { useState, useEffect, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { MessageSquare, HeartHandshake, User, ArrowLeftRight } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
 import { ChatWindow } from '@/components/messaging/ChatWindow';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Badge } from '@/components/ui/Badge';
 
-export default function MessagesPage() {
-  const { user, connections, acceptConnectionRequest } = useAuth();
+function MessagesContent() {
+  const searchParams = useSearchParams();
+  const urlConnId = searchParams.get('connId');
+
+  const { user, connections, acceptConnectionRequest, switchDemoUser } = useAuth();
   const { t } = useLanguage();
   const [selectedConnId, setSelectedConnId] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<'list' | 'chat'>('list');
 
-  if (!user) {
-    return (
-      <div className="max-w-md mx-auto my-16 p-8 bg-white dark:bg-zinc-900 rounded-3xl text-center font-bold text-xs text-zinc-500">
-        {t('noConversationsSub')}
-      </div>
-    );
-  }
+  // If no user is active, auto-login to Ashutosh Sharma (donor)
+  useEffect(() => {
+    if (!user) {
+      switchDemoUser('usr-donor-1');
+    }
+  }, [user, switchDemoUser]);
 
-  const myConnections = connections.filter(c => c.requester_id === user.id || c.donor_id === user.id);
-  const activeConn = myConnections.find(c => c.id === selectedConnId) || myConnections[0];
+  // If URL has a specific connId, auto-select it
+  useEffect(() => {
+    if (urlConnId) {
+      setSelectedConnId(urlConnId);
+      setMobileView('chat');
+    }
+  }, [urlConnId]);
+
+  const activeUserId = user?.id || 'usr-donor-1';
+  const myConnections = connections.filter(c => c.requester_id === activeUserId || c.donor_id === activeUserId);
+  const activeConn = myConnections.find(c => c.id === (selectedConnId || urlConnId)) || myConnections[0];
 
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6">
+    <div className="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5">
       
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-white flex items-center gap-2.5">
-            <MessageSquare className="h-6 w-6 sm:h-8 sm:w-8 text-red-600 shrink-0" />
-            {t('messagesTitle')}
+          <h1 className="text-xl sm:text-3xl font-black text-zinc-900 dark:text-white flex items-center gap-2">
+            <MessageSquare className="h-6 w-6 sm:h-7 sm:w-7 text-red-600 shrink-0" />
+            <span>In-App Messages & Conversations</span>
           </h1>
           <p className="text-xs sm:text-sm text-zinc-500">
-            {t('noConversationsSub')}
+            Real-time direct communication between blood donors and emergency requesters.
           </p>
         </div>
 
@@ -66,11 +79,59 @@ export default function MessagesPage() {
         )}
       </div>
 
+      {/* College Presentation Quick Demo Switcher */}
+      <div className="p-3 rounded-2xl bg-gradient-to-r from-red-50 to-rose-50 dark:from-red-950/30 dark:to-zinc-900 border border-red-200/80 dark:border-red-900/60 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2">
+          <ArrowLeftRight className="h-4 w-4 text-red-600 shrink-0" />
+          <span className="text-xs font-black text-zinc-900 dark:text-white">
+            Presentation Live Demo Switcher:
+          </span>
+          <span className="text-[11px] text-zinc-500 hidden sm:inline">
+            (Switch roles to show teacher live two-way chat)
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            onClick={() => switchDemoUser('usr-donor-1')}
+            className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer ${
+              activeUserId === 'usr-donor-1'
+                ? 'bg-red-600 text-white shadow-xs'
+                : 'bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 hover:border-red-500'
+            }`}
+          >
+            Ashutosh (O- Donor)
+          </button>
+
+          <button
+            onClick={() => switchDemoUser('usr-donor-2')}
+            className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer ${
+              activeUserId === 'usr-donor-2'
+                ? 'bg-red-600 text-white shadow-xs'
+                : 'bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 hover:border-red-500'
+            }`}
+          >
+            Priya (Requester)
+          </button>
+
+          <button
+            onClick={() => switchDemoUser('usr-bb-01')}
+            className={`px-3 py-1 rounded-xl text-xs font-black transition-all cursor-pointer ${
+              activeUserId === 'usr-bb-01'
+                ? 'bg-red-600 text-white shadow-xs'
+                : 'bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 hover:border-red-500'
+            }`}
+          >
+            Rotary Blood Centre
+          </button>
+        </div>
+      </div>
+
       {myConnections.length === 0 ? (
         <EmptyState
           icon={MessageSquare}
           title={t('noConversations')}
-          description={t('noConversationsSub')}
+          description="No open messages yet. Go to 'Find Donors' or 'Blood Requests' and tap 'Chat in RakhtDaan App' to start one!"
         />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
@@ -80,14 +141,14 @@ export default function MessagesPage() {
             mobileView === 'chat' ? 'hidden lg:block' : 'block'
           }`}>
             <h3 className="font-extrabold text-xs uppercase tracking-wider text-zinc-400">
-              {t('messagesNav')} ({myConnections.length})
+              Active Conversations ({myConnections.length})
             </h3>
 
             <div className="space-y-2">
               {myConnections.map((c) => {
-                const partner = c.requester_id === user.id ? c.donor : c.requester;
+                const partner = c.requester_id === activeUserId ? c.donor : c.requester;
                 const isSelected = activeConn?.id === c.id;
-                const isPendingMe = c.donor_id === user.id && c.status === 'PENDING';
+                const isPendingMe = c.donor_id === activeUserId && c.status === 'PENDING';
 
                 return (
                   <div
@@ -112,7 +173,7 @@ export default function MessagesPage() {
                     </div>
 
                     <p className="text-[11px] text-zinc-500 mt-1 truncate">
-                      {partner?.city}, {partner?.state}
+                      {partner?.city || 'Jaipur'}, {partner?.state || 'Rajasthan'}
                     </p>
 
                     {isPendingMe && (
@@ -148,5 +209,17 @@ export default function MessagesPage() {
       )}
 
     </div>
+  );
+}
+
+export default function MessagesPage() {
+  return (
+    <Suspense fallback={
+      <div className="max-w-7xl mx-auto py-12 text-center text-xs text-zinc-500">
+        Loading conversations...
+      </div>
+    }>
+      <MessagesContent />
+    </Suspense>
   );
 }

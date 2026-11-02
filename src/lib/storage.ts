@@ -1,9 +1,9 @@
-﻿// ========================================================
+// ========================================================
 // RAKTDAAN - DEMO DATA & LOCAL STORAGE ENGINE
 // Jaipur-focused realistic data for presentation
 // ========================================================
 
-import { Profile, DonorProfile, BloodRequest, Campaign, BloodBank, Announcement } from '@/types/database';
+import { Profile, DonorProfile, BloodRequest, Campaign, BloodBank, Announcement, Connection, Message } from '@/types/database';
 
 export const INITIAL_PROFILES: Profile[] = [
   { id: "usr-admin-1", full_name: "Dr. Vikram Sethi", email: "admin@raktdaan.org", phone: "+91 98290 12345", gender: "Male", date_of_birth: "1978-05-15", role: "admin", state: "Rajasthan", district: "Jaipur", city: "Jaipur", locality: "Malviya Nagar", pincode: "302017", avatar_url: "https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=250&q=80", created_at: "2024-01-01T00:00:00Z", updated_at: "2024-01-01T00:00:00Z" },
@@ -74,3 +74,93 @@ export const INITIAL_ANNOUNCEMENTS: Announcement[] = [
   { id: "an-02", title: "Rotary Mega Camp on 14 Sep - Register Now!", message: "The annual Rotary Mega Blood Donation Camp is on 14 September at C-Scheme, Jaipur. 87 donors already registered. All blood groups welcome. Refreshments and certificate provided. Register via the Campaigns section.", priority: "NORMAL", target_audience: "ALL", start_date: "2026-08-20", is_active: true, created_at: "2026-08-20T00:00:00Z" },
   { id: "an-03", title: "Live Blood Stock Now Available for 6 Jaipur Blood Banks", message: "Check live blood stock levels at all 6 Jaipur blood banks - Rotary, SMS Hospital, Fortis, Eternal, Narayana and RBH - under the Blood Banks section. Stocks updated by bank staff in real time.", priority: "NORMAL", target_audience: "ALL", start_date: "2026-09-01", is_active: true, created_at: "2026-09-01T00:00:00Z" },
 ];
+
+export const INITIAL_CONNECTIONS: Connection[] = [
+  {
+    id: "conn-101",
+    requester_id: "usr-donor-2", // Priya Patel
+    donor_id: "usr-donor-1",     // Ashutosh Sharma (O- Donor)
+    request_id: "req-101",
+    status: "ACCEPTED",
+    created_at: "2026-09-01T06:30:00Z",
+    updated_at: "2026-09-01T07:00:00Z",
+    requester: INITIAL_PROFILES[3],
+    donor: INITIAL_PROFILES[2],
+    donor_profile: INITIAL_DONOR_PROFILES[0]
+  },
+  {
+    id: "conn-102",
+    requester_id: "usr-bb-01",   // Rotary Blood Centre
+    donor_id: "usr-donor-1",     // Ashutosh Sharma
+    status: "ACCEPTED",
+    created_at: "2026-09-01T08:00:00Z",
+    updated_at: "2026-09-01T08:15:00Z",
+    requester: INITIAL_PROFILES[1],
+    donor: INITIAL_PROFILES[2],
+    donor_profile: INITIAL_DONOR_PROFILES[0]
+  },
+  {
+    id: "conn-103",
+    requester_id: "usr-donor-1", // Ashutosh Sharma
+    donor_id: "usr-donor-3",     // Rahul Verma (A+ Donor)
+    request_id: "req-103",
+    status: "ACCEPTED",
+    created_at: "2026-09-01T10:30:00Z",
+    updated_at: "2026-09-01T11:00:00Z",
+    requester: INITIAL_PROFILES[2],
+    donor: INITIAL_PROFILES[4],
+    donor_profile: INITIAL_DONOR_PROFILES[2]
+  }
+];
+
+export const INITIAL_MESSAGES: Message[] = [
+  {
+    id: "msg-101",
+    connection_id: "conn-101",
+    sender_id: "usr-donor-2", // Priya Patel
+    content: "Namaste Ashutosh ji, my father Ramesh Sharma is admitted at SMS Hospital in ICU. We urgently need 1 unit of O-negative blood.",
+    is_read: true,
+    created_at: "2026-09-01T06:35:00Z"
+  },
+  {
+    id: "msg-102",
+    connection_id: "conn-101",
+    sender_id: "usr-donor-1", // Ashutosh Sharma
+    content: "Namaste Priya ji. I am in Vaishali Nagar right now. I can reach the SMS Hospital blood bank in 25 minutes. Has the doctor given the cross-match requisition slip?",
+    is_read: true,
+    created_at: "2026-09-01T06:38:00Z"
+  },
+  {
+    id: "msg-103",
+    connection_id: "conn-101",
+    sender_id: "usr-donor-2", // Priya Patel
+    content: "Yes, Dr. Verma has signed the requisition slip at SMS Blood Bank Counter 3. Thank you so much, we are waiting at the blood bank entrance.",
+    is_read: true,
+    created_at: "2026-09-01T06:42:00Z"
+  },
+  {
+    id: "msg-104",
+    connection_id: "conn-101",
+    sender_id: "usr-donor-1", // Ashutosh Sharma
+    content: "Understood. I am on my way on my bike. I will message here as soon as I arrive at Counter 3.",
+    is_read: true,
+    created_at: "2026-09-01T06:45:00Z"
+  },
+  {
+    id: "msg-105",
+    connection_id: "conn-102",
+    sender_id: "usr-bb-01", // Rotary Blood Centre
+    content: "Hello Ashutosh ji, thank you for being an active voluntary O- donor with Rotary Blood Centre Jaipur. We have an upcoming donation drive on 14th Sep.",
+    is_read: true,
+    created_at: "2026-09-01T08:05:00Z"
+  },
+  {
+    id: "msg-106",
+    connection_id: "conn-102",
+    sender_id: "usr-donor-1",
+    content: "Thank you Rotary Blood Centre. I have registered for the 14th Sep camp and will donate my 8th unit there.",
+    is_read: true,
+    created_at: "2026-09-01T08:12:00Z"
+  }
+];
+

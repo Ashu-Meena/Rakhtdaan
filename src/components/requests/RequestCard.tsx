@@ -10,8 +10,10 @@ import {
   MessageCircle, 
   AlertTriangle, 
   User,
-  Sparkles
+  Sparkles,
+  MessageSquare
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { BloodRequest } from '@/types/database';
 import { useLanguage } from '@/lib/language-context';
 import { useAuth } from '@/lib/auth-context';
@@ -23,8 +25,9 @@ interface RequestCardProps {
 }
 
 export function RequestCard({ request }: RequestCardProps) {
+  const router = useRouter();
   const { t } = useLanguage();
-  const { donorProfile } = useAuth();
+  const { donorProfile, createOrGetConnection } = useAuth();
 
   const isCritical = request.urgency === 'CRITICAL';
   const isUrgent = request.urgency === 'URGENT';
@@ -44,6 +47,11 @@ export function RequestCard({ request }: RequestCardProps) {
 
   const whatsappShareUrl = `https://api.whatsapp.com/send?text=${shareText}`;
   const directWhatsAppUrl = `https://wa.me/${cleanPhone.replace('+', '')}?text=${encodeURIComponent(`Hello, I saw your urgent requirement for ${request.blood_group} blood for ${request.patient_name} at ${request.hospital_name}. I would like to help.`)}`;
+
+  const handleInAppChat = () => {
+    const conn = createOrGetConnection(request.requester_id, request.id);
+    router.push(`/messages?connId=${conn.id}`);
+  };
 
   return (
     <div className={`bg-white dark:bg-zinc-900 rounded-2xl sm:rounded-3xl border ${
@@ -135,7 +143,7 @@ export function RequestCard({ request }: RequestCardProps) {
         )}
       </div>
 
-      {/* Action Buttons: Call, Direct WhatsApp & Share */}
+      {/* Action Buttons: Call, Direct WhatsApp, In-App Chat & Share */}
       <div className="space-y-2 pt-2.5 sm:pt-4 border-t border-zinc-100 dark:border-zinc-800 mt-2">
         <div className="grid grid-cols-2 gap-2">
           
@@ -159,6 +167,15 @@ export function RequestCard({ request }: RequestCardProps) {
             <span>{t('whatsapp')}</span>
           </a>
         </div>
+
+        {/* In-App Direct Chat */}
+        <button
+          onClick={handleInAppChat}
+          className="w-full py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-700 active:scale-98 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer text-center"
+        >
+          <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+          <span>Chat in RakhtDaan App</span>
+        </button>
 
         {/* Forward to WhatsApp Groups */}
         <a

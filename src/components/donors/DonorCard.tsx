@@ -7,10 +7,13 @@ import {
   Clock, 
   PhoneCall, 
   MessageCircle, 
+  MessageSquare,
   CheckCircle2
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { DonorProfile } from '@/types/database';
 import { useLanguage } from '@/lib/language-context';
+import { useAuth } from '@/lib/auth-context';
 
 interface DonorCardProps {
   donor: DonorProfile;
@@ -19,7 +22,9 @@ interface DonorCardProps {
 }
 
 export function DonorCard({ donor }: DonorCardProps) {
+  const router = useRouter();
   const { t } = useLanguage();
+  const { createOrGetConnection } = useAuth();
   const profile = donor.profile;
 
   const rawPhone = profile?.phone || '+91 98765 43210';
@@ -30,6 +35,11 @@ export function DonorCard({ donor }: DonorCardProps) {
   );
 
   const whatsappUrl = `https://wa.me/${cleanPhone.replace('+', '')}?text=${whatsappMessage}`;
+
+  const handleInAppChat = () => {
+    const conn = createOrGetConnection(donor.id);
+    router.push(`/messages?connId=${conn.id}`);
+  };
 
   return (
     <div className="bg-white dark:bg-zinc-900 rounded-2xl sm:rounded-3xl border border-zinc-200/80 dark:border-zinc-800 p-3.5 sm:p-5 shadow-xs hover:shadow-md hover:border-red-400 dark:hover:border-red-600 transition-all flex flex-col justify-between relative overflow-hidden">
@@ -111,29 +121,38 @@ export function DonorCard({ donor }: DonorCardProps) {
         )}
       </div>
 
-      {/* 2 DIRECT ACTION BUTTONS: CALL & WHATSAPP */}
-      <div className="grid grid-cols-2 gap-2 mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-zinc-100 dark:border-zinc-800">
-        
-        {/* Call Button */}
-        <a
-          href={`tel:${cleanPhone}`}
-          className="py-2.5 sm:py-3 px-2 sm:px-3 rounded-xl sm:rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center cursor-pointer"
-        >
-          <PhoneCall className="h-3.5 w-3.5 shrink-0" />
-          <span>{t('callDonor')}</span>
-        </a>
+      {/* 3 ACTION BUTTONS: CALL, WHATSAPP & IN-APP CHAT */}
+      <div className="space-y-1.5 mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-zinc-100 dark:border-zinc-800">
+        <div className="grid grid-cols-2 gap-2">
+          {/* Call Button */}
+          <a
+            href={`tel:${cleanPhone}`}
+            className="py-2.5 px-2 rounded-xl sm:rounded-2xl bg-zinc-900 hover:bg-black text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center cursor-pointer"
+          >
+            <PhoneCall className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+            <span>{t('callDonor')}</span>
+          </a>
 
-        {/* WhatsApp Button */}
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="py-2.5 sm:py-3 px-2 sm:px-3 rounded-xl sm:rounded-2xl bg-[#25D366] hover:bg-[#20ba59] active:scale-95 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center cursor-pointer"
-        >
-          <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-          <span>{t('chatWhatsApp')}</span>
-        </a>
+          {/* WhatsApp Button */}
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="py-2.5 px-2 rounded-xl sm:rounded-2xl bg-[#25D366] hover:bg-[#20ba59] active:scale-95 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center cursor-pointer"
+          >
+            <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+            <span>{t('chatWhatsApp')}</span>
+          </a>
+        </div>
 
+        {/* In-App Direct Chat Button */}
+        <button
+          onClick={handleInAppChat}
+          className="w-full py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center cursor-pointer active:scale-98"
+        >
+          <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+          <span>Chat in RakhtDaan App</span>
+        </button>
       </div>
 
     </div>

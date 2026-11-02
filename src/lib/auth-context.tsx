@@ -27,7 +27,9 @@ import {
   INITIAL_BLOOD_REQUESTS, 
   INITIAL_CAMPAIGNS, 
   INITIAL_BLOOD_BANKS, 
-  INITIAL_ANNOUNCEMENTS
+  INITIAL_ANNOUNCEMENTS,
+  INITIAL_CONNECTIONS,
+  INITIAL_MESSAGES
 } from '@/lib/storage';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 
@@ -108,16 +110,18 @@ const initialRequests: BloodRequest[] = INITIAL_BLOOD_REQUESTS;
 const initialCampaigns: Campaign[] = INITIAL_CAMPAIGNS;
 const initialBloodBanks: BloodBank[] = INITIAL_BLOOD_BANKS;
 const initialAnnouncements: Announcement[] = INITIAL_ANNOUNCEMENTS;
+const initialConnections: Connection[] = INITIAL_CONNECTIONS;
+const initialMessages: Message[] = INITIAL_MESSAGES;
 const initialReports: Report[] = [];
-const initialUser: Profile | null = INITIAL_PROFILES[1];
+const initialUser: Profile | null = INITIAL_PROFILES[2]; // Ashutosh Sharma (active donor with chats)
 
 // Stores
 const themeStore = createPersistentStore<'light' | 'dark' | 'system'>('theme', 'light');
 const profilesStore = createPersistentStore<Profile[]>('profiles', initialProfiles);
 const donorsStore = createPersistentStore<DonorProfile[]>('donors', initialDonors);
 const requestsStore = createPersistentStore<BloodRequest[]>('requests', initialRequests);
-const connectionsStore = createPersistentStore<Connection[]>('connections', []);
-const messagesStore = createPersistentStore<Message[]>('messages', []);
+const connectionsStore = createPersistentStore<Connection[]>('connections', initialConnections);
+const messagesStore = createPersistentStore<Message[]>('messages', initialMessages);
 const notifsStore = createPersistentStore<Notification[]>('notifs', []);
 const donationsStore = createPersistentStore<DonationRecord[]>('donations', []);
 const campaignsStore = createPersistentStore<Campaign[]>('campaigns', initialCampaigns);
@@ -188,6 +192,8 @@ interface AuthContextType {
   createBloodRequest: (request: Omit<BloodRequest, 'id' | 'created_at' | 'updated_at' | 'requester_id' | 'units_fulfilled' | 'status' | 'is_verified'>) => BloodRequest;
   respondToRequest: (requestId: string, note?: string) => boolean;
   sendConnectionRequest: (donorId: string, requestId?: string) => boolean;
+  createOrGetConnection: (partnerId: string, requestId?: string) => Connection;
+  switchDemoUser: (userId: string) => void;
   acceptConnectionRequest: (connectionId: string) => boolean;
   sendMessage: (connectionId: string, content: string) => void;
   recordDonation: (hospitalName: string, city: string, donationDate: string, notes?: string) => void;
@@ -889,6 +895,65 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return true;
   };
 
+  const switchDemoUser = (userId: string) => {
+    const target = profiles.find(p => p.id === userId);
+    if (target) {
+      userStore.setValue(target);
+    }
+  };
+
+  const createOrGetConnection = (partnerId: string, requestId?: string): Connection => {
+    const currentUser = user || profiles[2]; // Fallback to Ashutosh Sharma (usr-donor-1)
+    if (!user) {
+      userStore.setValue(currentUser);
+    }
+
+    const existing = connections.find(c => 
+      (c.requester_id === currentUser.id && c.donor_id === partnerId) ||
+      (c.requester_id === partnerId && c.donor_id === currentUser.id)
+    );
+
+    if (existing) {
+      return existing;
+    }
+
+    const partnerProfile = profiles.find(p => p.id === partnerId);
+    const partnerDonorProfile = donorProfiles.find(d => d.id === partnerId);
+    const req = requestId ? bloodRequests.find(r => r.id === requestId) : undefined;
+
+    const newConn: Connection = {
+      id: `conn-${Date.now()}`,
+      requester_id: currentUser.id,
+      donor_id: partnerId,
+      request_id: requestId,
+      status: 'ACCEPTED',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      requester: currentUser,
+      donor: partnerProfile,
+      donor_profile: partnerDonorProfile,
+      request: req
+    };
+
+    connectionsStore.setValue(prev => [newConn, ...prev]);
+
+    const initialText = req 
+      ? `Namaste ${partnerProfile?.full_name || 'Donor'}, I am reaching out regarding urgent ${req.blood_group} blood for ${req.patient_name} at ${req.hospital_name}. Are you available?`
+      : `Namaste ${partnerProfile?.full_name || 'Donor'}, I found your voluntary blood donor profile on RakhtDaan. Are you available for emergency donation in ${partnerProfile?.city || 'Jaipur'}?`;
+
+    const initialMsg: Message = {
+      id: `msg-${Date.now()}`,
+      connection_id: newConn.id,
+      sender_id: currentUser.id,
+      content: initialText,
+      is_read: true,
+      created_at: new Date().toISOString()
+    };
+    messagesStore.setValue(prev => [...prev, initialMsg]);
+
+    return newConn;
+  };
+
   const respondToRequest = (requestId: string): boolean => {
     if (!user) return false;
     sendConnectionRequest(user.id, requestId);
@@ -1088,6 +1153,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       createBloodRequest,
       respondToRequest,
       sendConnectionRequest,
+      createOrGetConnection,
+      switchDemoUser,
       acceptConnectionRequest,
       sendMessage,
       recordDonation,

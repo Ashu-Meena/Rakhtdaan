@@ -46,6 +46,7 @@ export function Navbar() {
         { href: '/blood-banks', label: t('bloodBanksNav'), icon: Building2 },
         { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
         { href: '/find-donors', label: t('findDonors'), icon: Search },
+        { href: '/messages', label: 'Messages', icon: MessageSquare },
         { href: '/campaigns', label: t('campaignsNav'), icon: Calendar },
       ]
     : isBloodBank
@@ -53,11 +54,13 @@ export function Navbar() {
         { href: '/dashboard', label: t('dashboard'), icon: Building2 },
         { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
         { href: '/find-donors', label: t('findDonors'), icon: Search },
+        { href: '/messages', label: 'Messages', icon: MessageSquare },
         { href: '/campaigns', label: t('campaignsNav'), icon: Calendar },
       ]
     : [
         { href: '/find-donors', label: t('findDonors'), icon: Search },
         { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
+        { href: '/messages', label: 'Messages', icon: MessageSquare },
         { href: '/blood-banks', label: t('bloodBanksNav'), icon: Building2 },
         { href: '/campaigns', label: t('campaignsNav'), icon: Calendar },
         { href: '/education', label: t('educationNav'), icon: GraduationCap },
@@ -69,6 +72,7 @@ export function Navbar() {
         { href: '/blood-banks', label: t('bloodBanksNav'), icon: Building2 },
         { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
         { href: '/find-donors', label: t('findDonors'), icon: Search },
+        { href: '/messages', label: 'Messages & Inquiries', icon: MessageSquare },
         { href: '/campaigns', label: t('campaignsNav'), icon: Calendar },
       ]
     : isBloodBank
@@ -77,18 +81,18 @@ export function Navbar() {
         { href: '/dashboard', label: 'Blood Stock Manager', icon: Building2 },
         { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
         { href: '/find-donors', label: t('findDonors'), icon: Search },
-        { href: '/campaigns', label: t('campaignsNav'), icon: Calendar },
         { href: '/messages', label: 'Messages & Inquiries', icon: MessageSquare },
+        { href: '/campaigns', label: t('campaignsNav'), icon: Calendar },
       ]
     : [
         { href: '/', label: t('home'), icon: Droplet },
         { href: '/find-donors', label: t('findDonors'), icon: Search },
         { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
+        { href: '/messages', label: 'Messages & Inquiries', icon: MessageSquare },
         { href: '/blood-banks', label: t('bloodBanksNav'), icon: Building2 },
         { href: '/campaigns', label: t('campaignsNav'), icon: Calendar },
         { href: '/community', label: 'Community Stories', icon: Users },
         { href: '/education', label: t('educationNav'), icon: GraduationCap },
-        ...(user ? [{ href: '/messages', label: 'Messages & Inquiries', icon: MessageSquare }] : []),
       ];
 
   return (
