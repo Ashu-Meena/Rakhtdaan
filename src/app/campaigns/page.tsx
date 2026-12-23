@@ -11,14 +11,14 @@ import { BloodGroup, BLOOD_GROUPS } from '@/lib/constants';
 import { Campaign } from '@/types/database';
 
 export default function CampaignsPage() {
-  const { campaigns, user, donorProfile, createCampaign } = useAuth();
+  const { campaigns, campaignRegistrations, user, donorProfile, createCampaign, registerForCampaign } = useAuth();
   const { t } = useLanguage();
   
   const [selectedCampaign, setSelectedCampaign] = useState<Campaign | null>(null);
-  const [registeredIds, setRegisteredIds] = useState<string[]>([]);
   const [regName, setRegName] = useState(user?.full_name || '');
   const [regPhone, setRegPhone] = useState(user?.phone || '');
   const [regGroup, setRegGroup] = useState<BloodGroup>(donorProfile?.blood_group || 'O+');
+  const [regError, setRegError] = useState('');
   const [successMsg, setSuccessMsg] = useState(false);
 
   // Host Camp Modal State
@@ -40,19 +40,31 @@ export default function CampaignsPage() {
     setRegName(user?.full_name || '');
     setRegPhone(user?.phone || '');
     setRegGroup(donorProfile?.blood_group || 'O+');
+    setRegError('');
     setSuccessMsg(false);
   };
 
   const handleRegisterSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCampaign) return;
-    
-    setRegisteredIds(prev => [...prev, selectedCampaign.id]);
+    setRegError('');
+
+    const res = registerForCampaign(selectedCampaign.id, {
+      fullName: regName,
+      phone: regPhone,
+      bloodGroup: regGroup
+    });
+
+    if (!res.success) {
+      setRegError(res.error || 'Unable to register for this blood drive.');
+      return;
+    }
+
     setSuccessMsg(true);
     setTimeout(() => {
       setSelectedCampaign(null);
       setSuccessMsg(false);
-    }, 1800);
+    }, 1500);
   };
 
   const handleHostCampaignSubmit = (e: React.FormEvent) => {
@@ -145,8 +157,11 @@ export default function CampaignsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         {campaigns.map((c) => {
-          const isRegistered = registeredIds.includes(c.id);
-          const totalCount = (c.registration_count || 0) + (isRegistered ? 1 : 0);
+          const isRegistered = Boolean(
+            user && campaignRegistrations.some(r => r.campaign_id === c.id && (r.user_id === user.id || (user.phone && r.phone === user.phone)))
+          );
+          const regsForCamp = campaignRegistrations.filter(r => r.campaign_id === c.id).length;
+          const totalCount = Math.max(c.registration_count || 0, regsForCamp);
 
           return (
             <div key={c.id} className="bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-xs space-y-3.5 p-4 sm:p-6 flex flex-col justify-between">
@@ -258,6 +273,12 @@ export default function CampaignsPage() {
                 ))}
               </select>
             </div>
+
+            {regError && (
+              <p className="p-2.5 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-300 font-bold">
+                {regError}
+              </p>
+            )}
 
             <div className="pt-2">
               <button

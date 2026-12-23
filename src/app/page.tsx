@@ -29,12 +29,14 @@ function HomeContent() {
   const { bloodRequests, user, donorProfile, bloodBankProfile } = useAuth();
   const { t } = useLanguage();
 
-  const [createReqOpen, setCreateReqOpen] = useState(() => searchParams.get('create') === 'true');
+  const [createReqOpen, setCreateReqOpen] = useState(() => searchParams.get('create') === 'true' && Boolean(user));
   const [compatModalOpen, setCompatModalOpen] = useState(false);
   const [selectedBg, setSelectedBg] = useState<BloodGroup>('O+');
 
-  // Urgent & critical requests
-  const urgentRequests = bloodRequests.filter(r => r.urgency === 'CRITICAL' || r.urgency === 'URGENT').slice(0, 3);
+  // Urgent & critical open requests
+  const urgentRequests = bloodRequests
+    .filter(r => (r.urgency === 'CRITICAL' || r.urgency === 'URGENT') && r.status !== 'FULFILLED' && r.status !== 'CANCELLED' && r.status !== 'EXPIRED')
+    .slice(0, 3);
 
   const handleQuickGroupClick = (bg: BloodGroup) => {
     router.push(`/find-donors?bg=${encodeURIComponent(bg)}`);
@@ -218,7 +220,13 @@ function HomeContent() {
               <>
                 {/* Action 1: NEED BLOOD */}
                 <div 
-                  onClick={() => setCreateReqOpen(true)}
+                  onClick={() => {
+                    if (!user) {
+                      router.push('/login?redirect=/blood-requests%3Fcreate%3Dtrue');
+                      return;
+                    }
+                    setCreateReqOpen(true);
+                  }}
                   className="p-4 sm:p-7 bg-white dark:bg-zinc-900 rounded-3xl shadow-sm hover:shadow-xl border-2 border-red-500/80 dark:border-red-500/60 hover:border-red-600 transition-all duration-200 cursor-pointer flex flex-col justify-between group active:scale-98"
                 >
                   <div className="space-y-3 sm:space-y-4">

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { HeartHandshake, PlusCircle, Sparkles, Building2, MapPin } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
@@ -11,6 +11,7 @@ import { CreateRequestModal } from '@/components/requests/CreateRequestModal';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 function BloodRequestsContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const { bloodRequests, user, donorProfile } = useAuth();
   const { t } = useLanguage();
@@ -18,6 +19,7 @@ function BloodRequestsContent() {
   const [createModalOpen, setCreateModalOpen] = useState(() => searchParams.get('create') === 'true' && Boolean(user));
   const [selectedGroup, setSelectedGroup] = useState<BloodGroup | 'ALL'>('ALL');
   const [urgencyFilter, setUrgencyFilter] = useState<'ALL' | 'CRITICAL' | 'URGENT' | 'NORMAL'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ACTIVE' | 'CLOSED' | 'ALL'>('ACTIVE');
   const [showCompatibleOnly, setShowCompatibleOnly] = useState(false);
   const [showMyCityOnly, setShowMyCityOnly] = useState(false);
 
@@ -29,6 +31,10 @@ function BloodRequestsContent() {
   const isDonor = Boolean(donorProfile);
 
   const filteredRequests = bloodRequests.filter(req => {
+    const isClosed = req.status === 'FULFILLED' || req.status === 'CANCELLED' || req.status === 'EXPIRED' || req.status === 'REJECTED';
+    if (statusFilter === 'ACTIVE' && isClosed) return false;
+    if (statusFilter === 'CLOSED' && !isClosed) return false;
+
     if (showCompatibleOnly && compatibleGroups.length > 0) {
       if (!compatibleGroups.includes(req.blood_group)) return false;
     } else if (selectedGroup !== 'ALL' && req.blood_group !== selectedGroup) {
@@ -70,7 +76,7 @@ function BloodRequestsContent() {
           <button
             onClick={() => {
               if (!user) {
-                window.location.href = '/login?redirect=/blood-requests%3Fcreate%3Dtrue';
+                router.push('/login?redirect=/blood-requests%3Fcreate%3Dtrue');
                 return;
               }
               setCreateModalOpen(true);
@@ -170,6 +176,19 @@ function BloodRequestsContent() {
                   {urgency === 'CRITICAL' && t('criticalOnly')}
                   {urgency === 'URGENT' && t('urgent24h')}
                   {urgency === 'NORMAL' && t('normalDays')}
+                </button>
+              ))}
+              {(['ACTIVE', 'CLOSED', 'ALL'] as const).map(st => (
+                <button
+                  key={st}
+                  onClick={() => setStatusFilter(st)}
+                  className={`px-2.5 sm:px-3 py-1.5 rounded-xl transition-all cursor-pointer text-center ${
+                    statusFilter === st
+                      ? 'bg-red-600 text-white font-black shadow-xs'
+                      : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200'
+                  }`}
+                >
+                  {st === 'ACTIVE' ? 'Open Requests' : st === 'CLOSED' ? 'Fulfilled / Closed' : 'All Statuses'}
                 </button>
               ))}
             </div>

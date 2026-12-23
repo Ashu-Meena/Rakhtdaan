@@ -31,12 +31,20 @@ import { cn } from '@/lib/utils';
 
 export function Navbar() {
   const pathname = usePathname();
-  const { user, donorProfile, logout, notifications, realtimeStatus, isSyncing, refreshData } = useAuth();
+  const { user, donorProfile, logout, notifications, messages, connections, realtimeStatus, isSyncing, refreshData } = useAuth();
   const { t } = useLanguage();
   const [notifOpen, setNotifOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const unreadNotifCount = notifications.filter(n => n.user_id === user?.id && !n.is_read).length;
+  const myConnIds = new Set(
+    connections
+      .filter(c => user && (c.requester_id === user.id || c.donor_id === user.id))
+      .map(c => c.id)
+  );
+  const unreadMsgCount = user
+    ? messages.filter(m => myConnIds.has(m.connection_id) && m.sender_id !== user.id && !m.is_read).length
+    : 0;
 
   const isBloodBank = user?.role === 'blood_bank';
   const isAdmin = user?.role === 'admin';
@@ -204,6 +212,11 @@ export function Navbar() {
                 >
                   <link.icon className="h-3.5 w-3.5 xl:h-4 xl:w-4 text-red-600 shrink-0" />
                   <span>{link.label}</span>
+                  {link.href === '/messages' && unreadMsgCount > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[9px] font-black leading-none">
+                      {unreadMsgCount}
+                    </span>
+                  )}
                 </Link>
               );
             })}

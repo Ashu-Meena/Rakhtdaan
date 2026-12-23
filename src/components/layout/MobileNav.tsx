@@ -9,7 +9,6 @@ import {
   User, 
   Droplet, 
   Building2, 
-  Calendar, 
   ShieldCheck, 
   HeartHandshake,
   MessageSquare
@@ -20,8 +19,17 @@ import { cn } from '@/lib/utils';
 
 export function MobileNav() {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user, messages, connections } = useAuth();
   const { t } = useLanguage();
+
+  const myConnIds = new Set(
+    connections
+      .filter(c => user && (c.requester_id === user.id || c.donor_id === user.id))
+      .map(c => c.id)
+  );
+  const unreadMsgCount = user
+    ? messages.filter(m => myConnIds.has(m.connection_id) && m.sender_id !== user.id && !m.is_read).length
+    : 0;
 
   const isBloodBank = user?.role === 'blood_bank';
   const isAdmin = user?.role === 'admin';
@@ -90,6 +98,11 @@ export function MobileNav() {
             >
               <div className="relative">
                 <IconComponent className={cn('h-5 w-5', isActive && 'stroke-[2.5px] scale-110 transition-transform')} />
+                {item.href === '/messages' && unreadMsgCount > 0 && (
+                  <span className="absolute -top-1 -right-1.5 h-3.5 min-w-[14px] px-1 rounded-full bg-red-600 text-white text-[8px] font-black flex items-center justify-center">
+                    {unreadMsgCount}
+                  </span>
+                )}
                 {isActive && (
                   <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-red-600 dark:bg-red-400" />
                 )}

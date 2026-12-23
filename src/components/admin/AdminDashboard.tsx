@@ -25,10 +25,13 @@ export function AdminDashboard() {
     campaigns, 
     bloodBanks,
     verifyDonor,
+    verifyBloodBank,
     suspendUser,
     resolveReport,
     updateBloodRequestStatus,
+    verifyBloodRequest,
     createAnnouncement,
+    toggleAnnouncementActive,
     createCampaign,
     createBloodBank
   } = useAuth();
@@ -49,10 +52,12 @@ export function AdminDashboard() {
   const [campDate, setCampDate] = useState(new Date().toISOString().split('T')[0]);
   const [campVenue, setCampVenue] = useState('');
   const [campCity, setCampCity] = useState('Jaipur');
+  const [campState, setCampState] = useState('Rajasthan');
 
   // New Blood Bank State
   const [bbName, setBbName] = useState('');
   const [bbCategory, setBbCategory] = useState('Government');
+  const [bbState, setBbState] = useState('Rajasthan');
   const [bbCity, setBbCity] = useState('Jaipur');
   const [bbPhone, setBbPhone] = useState('');
   const [bbAddress, setBbAddress] = useState('');
@@ -96,14 +101,16 @@ export function AdminDashboard() {
       end_time: '05:00 PM',
       venue: campVenue,
       city: campCity,
-      district: 'Jaipur',
-      state: 'Rajasthan',
+      district: campCity,
+      state: campState,
       organizer_name: 'Raktdaan Community',
       blood_groups_needed: ['O-', 'B+', 'A+', 'AB+'],
       status: 'UPCOMING'
     });
     setCampModalOpen(false);
     setCampTitle('');
+    setCampDesc('');
+    setCampVenue('');
   };
 
   const handleCreateBloodBank = (e: React.FormEvent) => {
@@ -111,8 +118,8 @@ export function AdminDashboard() {
     createBloodBank({
       name: bbName,
       category: bbCategory,
-      state: 'Rajasthan',
-      district: 'Jaipur',
+      state: bbState,
+      district: bbCity,
       city: bbCity,
       address: bbAddress,
       phone: bbPhone,
@@ -121,6 +128,8 @@ export function AdminDashboard() {
     });
     setBbModalOpen(false);
     setBbName('');
+    setBbAddress('');
+    setBbPhone('');
   };
 
   return (
@@ -313,10 +322,19 @@ export function AdminDashboard() {
                     </div>
                     <p className="text-zinc-500">{r.hospital_name}, {r.city} • {r.units_required} unit(s)</p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant={r.is_verified ? 'success' : 'warning'} size="sm">
+                      {r.is_verified ? 'Verified' : 'Unverified'}
+                    </Badge>
                     <Badge variant={r.status === 'FULFILLED' ? 'success' : r.status === 'CANCELLED' ? 'default' : 'warning'} size="sm">
                       {r.status}
                     </Badge>
+                    <button
+                      onClick={() => verifyBloodRequest(r.id, !r.is_verified)}
+                      className="px-2.5 py-1 bg-blue-600 text-white rounded-lg font-bold cursor-pointer"
+                    >
+                      {r.is_verified ? 'Unverify' : 'Verify'}
+                    </button>
                     {r.status !== 'FULFILLED' && (
                       <button
                         onClick={() => updateBloodRequestStatus(r.id, 'FULFILLED')}
@@ -387,10 +405,22 @@ export function AdminDashboard() {
           </div>
           <div className="space-y-3">
             {announcements.map((a) => (
-              <div key={a.id} className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs space-y-1">
-                <div className="flex justify-between font-bold">
+              <div key={a.id} className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs space-y-2">
+                <div className="flex justify-between items-center font-bold gap-2">
                   <span className="text-sm">{a.title}</span>
-                  <Badge variant={a.priority === 'URGENT' ? 'danger' : 'info'}>{a.priority}</Badge>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={a.priority === 'URGENT' ? 'danger' : 'info'}>{a.priority}</Badge>
+                    <button
+                      onClick={() => toggleAnnouncementActive(a.id, !a.is_active)}
+                      className={`px-2.5 py-1 rounded-lg font-bold cursor-pointer ${
+                        a.is_active
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                          : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'
+                      }`}
+                    >
+                      {a.is_active ? 'Active' : 'Paused'}
+                    </button>
+                  </div>
                 </div>
                 <p className="text-zinc-600 dark:text-zinc-300">{a.message}</p>
               </div>
@@ -436,12 +466,22 @@ export function AdminDashboard() {
           </div>
           <div className="space-y-2 text-xs">
             {bloodBanks.map((b) => (
-              <div key={b.id} className="p-3 border rounded-xl flex justify-between items-center">
+              <div key={b.id} className="p-3 border rounded-xl flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
                 <div>
                   <h5 className="font-bold">{b.name}</h5>
-                  <p className="text-zinc-500">{b.address}, {b.city} | Phone: {b.phone}</p>
+                  <p className="text-zinc-500">{b.address}, {b.city}, {b.state} | Phone: {b.phone}</p>
                 </div>
-                <Badge variant="success">Verified</Badge>
+                <div className="flex items-center gap-2">
+                  <Badge variant={b.is_verified ? 'success' : 'warning'}>
+                    {b.is_verified ? 'Verified' : 'Pending'}
+                  </Badge>
+                  <button
+                    onClick={() => verifyBloodBank(b.id, !b.is_verified)}
+                    className="px-2.5 py-1 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-bold cursor-pointer"
+                  >
+                    {b.is_verified ? 'Revoke' : 'Approve'}
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -486,7 +526,10 @@ export function AdminDashboard() {
           <textarea required placeholder="Description" value={campDesc} onChange={(e) => setCampDesc(e.target.value)} className="w-full p-2.5 rounded-xl border dark:bg-zinc-800" />
           <input required type="date" value={campDate} onChange={(e) => setCampDate(e.target.value)} className="w-full p-2.5 rounded-xl border dark:bg-zinc-800" />
           <input required placeholder="Venue Address" value={campVenue} onChange={(e) => setCampVenue(e.target.value)} className="w-full p-2.5 rounded-xl border dark:bg-zinc-800" />
-          <input required placeholder="City" value={campCity} onChange={(e) => setCampCity(e.target.value)} className="w-full p-2.5 rounded-xl border dark:bg-zinc-800" />
+          <div className="grid grid-cols-2 gap-2">
+            <input required placeholder="State" value={campState} onChange={(e) => setCampState(e.target.value)} className="w-full p-2.5 rounded-xl border dark:bg-zinc-800" />
+            <input required placeholder="City" value={campCity} onChange={(e) => setCampCity(e.target.value)} className="w-full p-2.5 rounded-xl border dark:bg-zinc-800" />
+          </div>
           <button type="submit" className="w-full py-2 bg-red-600 text-white font-bold rounded-xl">Create Drive</button>
         </form>
       </Modal>
@@ -504,7 +547,10 @@ export function AdminDashboard() {
             <option value="Charitable Trust">Charitable Trust / NGO</option>
             <option value="Private Hospital">Private Hospital Attached</option>
           </select>
-          <input required placeholder="City" value={bbCity} onChange={(e) => setBbCity(e.target.value)} className="w-full p-2.5 rounded-xl border dark:bg-zinc-800" />
+          <div className="grid grid-cols-2 gap-2">
+            <input required placeholder="State" value={bbState} onChange={(e) => setBbState(e.target.value)} className="w-full p-2.5 rounded-xl border dark:bg-zinc-800" />
+            <input required placeholder="City" value={bbCity} onChange={(e) => setBbCity(e.target.value)} className="w-full p-2.5 rounded-xl border dark:bg-zinc-800" />
+          </div>
           <input required placeholder="Address" value={bbAddress} onChange={(e) => setBbAddress(e.target.value)} className="w-full p-2.5 rounded-xl border dark:bg-zinc-800" />
           <input required placeholder="Phone Number" value={bbPhone} onChange={(e) => setBbPhone(e.target.value)} className="w-full p-2.5 rounded-xl border dark:bg-zinc-800" />
           <button type="submit" className="w-full py-2 bg-red-600 text-white font-bold rounded-xl">Save Blood Bank</button>

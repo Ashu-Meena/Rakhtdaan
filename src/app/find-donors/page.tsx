@@ -10,6 +10,7 @@ import { DonorCard } from '@/components/donors/DonorCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { DonorSearchFilter } from '@/types/database';
 import { BloodGroup } from '@/lib/constants';
+import { rankDonors } from '@/lib/matching';
 
 function FindDonorsContent() {
   const searchParams = useSearchParams();
@@ -23,17 +24,26 @@ function FindDonorsContent() {
   const isBloodBank = user?.role === 'blood_bank';
   const isAvailable = donorProfile?.availability_status === 'AVAILABLE';
 
-  // Filter donor list dynamically
-  const filteredDonors = useMemo(() => {
-    let result = donorProfiles.filter(d => d.privacy_show_public);
+  // Filter & smart-rank donor list dynamically
+  const scoredDonors = useMemo(() => {
+    let base = donorProfiles.filter(
+      d =>
+        d.privacy_show_public &&
+        d.availability_status !== 'DO_NOT_CONTACT' &&
+        d.availability_status !== 'UNAVAILABLE'
+    );
 
-    if (filters.blood_group) {
-      result = result.filter(d => d.blood_group === filters.blood_group);
+    if (filters.verified_only) {
+      base = base.filter(d => d.verification_status === 'VERIFIED');
+    }
+
+    if (filters.availability) {
+      base = base.filter(d => d.availability_status === filters.availability);
     }
 
     if (filters.city && filters.city.trim() !== '') {
       const q = filters.city.toLowerCase().trim();
-      result = result.filter(d => 
+      base = base.filter(d =>
         d.profile?.city.toLowerCase().includes(q) ||
         d.profile?.state.toLowerCase().includes(q) ||
         d.profile?.district.toLowerCase().includes(q) ||
@@ -41,8 +51,17 @@ function FindDonorsContent() {
       );
     }
 
-    return result;
-  }, [donorProfiles, filters]);
+    if (filters.blood_group) {
+      return rankDonors(base, {
+        requestedBloodGroup: filters.blood_group,
+        city: filters.city,
+        state: user?.state,
+        isUrgent: filters.urgent_only,
+      });
+    }
+
+    return base.map(donor => ({ donor, score: 0, matchReasons: [] as string[], isCompatible: true }));
+  }, [donorProfiles, filters, user?.state]);
 
   return (
     <div className="bg-[#FAFAFA] dark:bg-zinc-950 min-h-screen py-5 sm:py-10">
@@ -138,11 +157,59 @@ function FindDonorsContent() {
           onReset={() => setFilters({})}
         />
 
+        {/* Quick Availability & Verification Filters */}
+        <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <button
+            type="button"
+            onClick={() => setFilters(prev => ({ ...prev, availability: undefined }))}
+            className={`px-3 py-1.5 rounded-xl transition-colors cursor-pointer ${
+              !filters.availability
+                ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-black'
+                : 'bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300'
+            }`}
+          >
+            All Available
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilters(prev => ({ ...prev, availability: 'AVAILABLE' }))}
+            className={`px-3 py-1.5 rounded-xl transition-colors cursor-pointer ${
+              filters.availability === 'AVAILABLE'
+                ? 'bg-emerald-600 text-white font-black'
+                : 'bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300'
+            }`}
+          >
+            Available Now
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilters(prev => ({ ...prev, availability: 'URGENT_ONLY' }))}
+            className={`px-3 py-1.5 rounded-xl transition-colors cursor-pointer ${
+              filters.availability === 'URGENT_ONLY'
+                ? 'bg-amber-500 text-white font-black'
+                : 'bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300'
+            }`}
+          >
+            Urgent Only
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilters(prev => ({ ...prev, verified_only: !prev.verified_only }))}
+            className={`px-3 py-1.5 rounded-xl transition-colors cursor-pointer ${
+              filters.verified_only
+                ? 'bg-blue-600 text-white font-black'
+                : 'bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300'
+            }`}
+          >
+            ✓ Verified Only
+          </button>
+        </div>
+
         {/* Results Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 font-bold pt-1">
           <span>
-            {t('foundDonorsCount', { count: filteredDonors.length })}
-            {filters.blood_group && ` ${t('forGroup')} ${filters.blood_group}`}
+            {t('foundDonorsCount', { count: scoredDonors.length })}
+            {filters.blood_group && ` ${t('forGroup')} ${filters.blood_group} (compatible groups included)`}
             {filters.city && ` ${t('inCity')} "${filters.city}"`}
           </span>
           <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-extrabold text-[11px] sm:text-xs">
@@ -152,7 +219,7 @@ function FindDonorsContent() {
         </div>
 
         {/* Donor Grid */}
-        {filteredDonors.length === 0 ? (
+        {scoredDonors.length === 0 ? (
           <EmptyState
             icon={HeartHandshake}
             title={t('noDonorsFound')}
@@ -162,10 +229,12 @@ function FindDonorsContent() {
           />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-6">
-            {filteredDonors.map((donor) => (
+            {scoredDonors.map((item) => (
               <DonorCard
-                key={donor.id}
-                donor={donor}
+                key={item.donor.id}
+                donor={item.donor}
+                matchScore={item.score > 0 ? Math.min(100, item.score) : undefined}
+                matchReasons={item.matchReasons}
               />
             ))}
           </div>

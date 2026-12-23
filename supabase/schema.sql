@@ -178,6 +178,20 @@ CREATE TABLE IF NOT EXISTS public.campaigns (
 );
 
 -- --------------------------------------------------------
+-- 9B. CAMPAIGN REGISTRATIONS (RSVPs)
+-- --------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.campaign_registrations (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    campaign_id UUID NOT NULL REFERENCES public.campaigns(id) ON DELETE CASCADE,
+    user_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+    full_name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    blood_group TEXT NOT NULL CHECK (blood_group IN ('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE(campaign_id, phone)
+);
+
+-- --------------------------------------------------------
 -- 10. BLOOD BANKS DIRECTORY & OWNER REFERENCE
 -- --------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.blood_banks (
@@ -300,6 +314,7 @@ ALTER TABLE public.blood_request_responses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.blood_banks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.blood_bank_inventories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.campaigns ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.campaign_registrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.announcements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
@@ -367,6 +382,12 @@ DROP POLICY IF EXISTS "Allow update on campaigns" ON public.campaigns;
 CREATE POLICY "Campaigns viewable by all" ON public.campaigns FOR SELECT USING (true);
 CREATE POLICY "Allow insert on campaigns" ON public.campaigns FOR INSERT WITH CHECK (true);
 CREATE POLICY "Allow update on campaigns" ON public.campaigns FOR UPDATE USING (true);
+
+-- Campaign Registrations Policies
+DROP POLICY IF EXISTS "Campaign registrations viewable by all" ON public.campaign_registrations;
+DROP POLICY IF EXISTS "Allow insert on campaign_registrations" ON public.campaign_registrations;
+CREATE POLICY "Campaign registrations viewable by all" ON public.campaign_registrations FOR SELECT USING (true);
+CREATE POLICY "Allow insert on campaign_registrations" ON public.campaign_registrations FOR INSERT WITH CHECK (true);
 
 -- Announcements Policies
 DROP POLICY IF EXISTS "Announcements viewable by all" ON public.announcements;
@@ -446,9 +467,11 @@ DECLARE
     'notifications',
     'donations',
     'campaigns',
+    'campaign_registrations',
     'blood_banks',
     'blood_bank_inventories',
     'reports',
+    'blocks',
     'announcements'
   ];
 BEGIN

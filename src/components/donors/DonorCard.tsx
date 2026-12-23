@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { 
   ShieldCheck, 
   MapPin, 
@@ -8,12 +9,16 @@ import {
   PhoneCall, 
   MessageCircle, 
   MessageSquare,
-  CheckCircle2
+  CheckCircle2,
+  Lock,
+  Sparkles,
+  UserPlus
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { DonorProfile } from '@/types/database';
 import { useLanguage } from '@/lib/language-context';
 import { useAuth } from '@/lib/auth-context';
+import { maskName } from '@/lib/utils';
 
 interface DonorCardProps {
   donor: DonorProfile;
@@ -21,24 +26,57 @@ interface DonorCardProps {
   matchReasons?: string[];
 }
 
-export function DonorCard({ donor }: DonorCardProps) {
+export function DonorCard({ donor, matchScore, matchReasons }: DonorCardProps) {
   const router = useRouter();
   const { t } = useLanguage();
-  const { createOrGetConnection } = useAuth();
+  const { user, connections, createOrGetConnection, sendConnectionRequest } = useAuth();
   const profile = donor.profile;
 
-  const rawPhone = profile?.phone || '+91 98765 43210';
-  const cleanPhone = rawPhone.replace(/[^0-9+]/g, '');
+  const isMe = user?.id === donor.id;
+  const existingConn = user
+    ? connections.find(c =>
+        (c.requester_id === user.id && c.donor_id === donor.id) ||
+        (c.requester_id === donor.id && c.donor_id === user.id)
+      )
+    : undefined;
+  const isConnected = existingConn?.status === 'ACCEPTED';
+
+  const canSeePhone = Boolean(
+    user &&
+    profile?.phone &&
+    profile.phone.trim() !== '' &&
+    (donor.privacy_show_phone || isConnected || isMe)
+  );
+  const cleanPhone = canSeePhone && profile?.phone ? profile.phone.replace(/[^0-9+]/g, '') : '';
+
+  const displayName = user
+    ? (profile?.full_name || 'Voluntary Donor')
+    : maskName(profile?.full_name || 'Voluntary Donor', false);
 
   const whatsappMessage = encodeURIComponent(
     `Namaste ${profile?.full_name || 'Donor'}, I found your voluntary blood donor profile on RakhtDaan for ${donor.blood_group} blood in ${profile?.city || 'the area'}. Are you currently available for emergency blood donation? Thank you!`
   );
 
-  const whatsappUrl = `https://wa.me/${cleanPhone.replace('+', '')}?text=${whatsappMessage}`;
+  const whatsappUrl = cleanPhone ? `https://wa.me/${cleanPhone.replace('+', '')}?text=${whatsappMessage}` : '#';
 
   const handleInAppChat = () => {
+    if (!user) {
+      router.push('/login?redirect=/find-donors');
+      return;
+    }
     const conn = createOrGetConnection(donor.id);
     router.push(`/messages?connId=${conn.id}`);
+  };
+
+  const handleConnectRequest = () => {
+    if (!user) {
+      router.push('/login?redirect=/find-donors');
+      return;
+    }
+    const conn = sendConnectionRequest(donor.id);
+    if (conn) {
+      router.push(`/messages?connId=${conn.id}`);
+    }
   };
 
   return (
@@ -55,9 +93,9 @@ export function DonorCard({ donor }: DonorCardProps) {
             <div className="relative shrink-0">
               <div className="h-10 w-10 sm:h-14 sm:w-14 rounded-xl sm:rounded-2xl bg-red-50 dark:bg-red-950 text-red-700 dark:text-red-300 font-black text-sm sm:text-xl flex items-center justify-center border border-red-200 dark:border-red-900 shadow-xs overflow-hidden">
                 {profile?.avatar_url ? (
-                  <img src={profile.avatar_url} alt={profile.full_name} className="h-full w-full object-cover" />
+                  <img src={profile.avatar_url} alt={displayName} className="h-full w-full object-cover" />
                 ) : (
-                  profile?.full_name ? profile.full_name[0] : 'D'
+                  displayName[0] || 'D'
                 )}
               </div>
               {donor.verification_status === 'VERIFIED' && (
@@ -69,8 +107,13 @@ export function DonorCard({ donor }: DonorCardProps) {
 
             {/* Name and City */}
             <div className="min-w-0 pr-1">
-              <h3 className="text-sm sm:text-base font-black text-zinc-900 dark:text-zinc-100 flex items-center gap-1 leading-tight truncate">
-                {profile?.full_name || 'Voluntary Donor'}
+              <h3 className="text-sm sm:text-base font-black text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5 leading-tight truncate">
+                <span className="truncate">{displayName}</span>
+                {isMe && (
+                  <span className="px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200 text-[9px] font-black shrink-0">
+                    You
+                  </span>
+                )}
               </h3>
               
               <p className="text-[11px] sm:text-xs font-bold text-zinc-500 dark:text-zinc-400 flex items-center gap-1 mt-0.5">
@@ -78,7 +121,7 @@ export function DonorCard({ donor }: DonorCardProps) {
                 <span className="truncate">{profile?.city || 'Jaipur'}, {profile?.state || 'Rajasthan'}</span>
               </p>
               
-              {profile?.locality && (
+              {donor.privacy_show_locality && profile?.locality && (
                 <span className="text-[10px] text-zinc-400 block font-medium truncate">
                   {profile.locality}
                 </span>
@@ -89,6 +132,9 @@ export function DonorCard({ donor }: DonorCardProps) {
           {/* Blood Group Badge */}
           <div className="px-2.5 py-1.5 sm:px-3.5 sm:py-2 rounded-xl sm:rounded-2xl bg-red-600 text-white font-black text-base sm:text-xl shadow-md shadow-red-600/20 shrink-0 flex flex-col items-center leading-none">
             <span>{donor.blood_group}</span>
+            {matchScore !== undefined && matchScore > 0 && (
+              <span className="text-[8px] font-extrabold opacity-90 mt-0.5">{matchScore}% match</span>
+            )}
           </div>
         </div>
 
@@ -111,6 +157,12 @@ export function DonorCard({ donor }: DonorCardProps) {
               ✓ {t('verifiedBadge')}
             </span>
           )}
+          {matchReasons && matchReasons.length > 0 && (
+            <span className="px-2 py-0.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 font-bold flex items-center gap-1">
+              <Sparkles className="h-3 w-3" />
+              {matchReasons[0]}
+            </span>
+          )}
         </div>
 
         {/* Bio if available */}
@@ -121,38 +173,83 @@ export function DonorCard({ donor }: DonorCardProps) {
         )}
       </div>
 
-      {/* 3 ACTION BUTTONS: CALL, WHATSAPP & IN-APP CHAT */}
+      {/* ACTION BUTTONS: RESPECTING AUTH & PRIVACY RULES */}
       <div className="space-y-1.5 mt-3 sm:mt-4 pt-2.5 sm:pt-3 border-t border-zinc-100 dark:border-zinc-800">
-        <div className="grid grid-cols-2 gap-2">
-          {/* Call Button */}
-          <a
-            href={`tel:${cleanPhone}`}
-            className="py-2.5 px-2 rounded-xl sm:rounded-2xl bg-zinc-900 hover:bg-black text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center cursor-pointer"
+        {!user ? (
+          <Link
+            href="/login?redirect=/find-donors"
+            className="w-full py-2.5 px-3 rounded-xl bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:text-zinc-900 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center"
           >
-            <PhoneCall className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-            <span>{t('callDonor')}</span>
-          </a>
-
-          {/* WhatsApp Button */}
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="py-2.5 px-2 rounded-xl sm:rounded-2xl bg-[#25D366] hover:bg-[#20ba59] active:scale-95 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center cursor-pointer"
+            <Lock className="h-3.5 w-3.5 shrink-0" />
+            <span>Log In to Contact Donor</span>
+          </Link>
+        ) : isMe ? (
+          <Link
+            href="/dashboard"
+            className="w-full py-2.5 px-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 text-center"
           >
-            <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-            <span>{t('chatWhatsApp')}</span>
-          </a>
-        </div>
+            <span>Manage Your Donor Profile</span>
+          </Link>
+        ) : (
+          <>
+            {canSeePhone ? (
+              <div className="grid grid-cols-2 gap-2">
+                <a
+                  href={`tel:${cleanPhone}`}
+                  className="py-2.5 px-2 rounded-xl sm:rounded-2xl bg-zinc-900 hover:bg-black text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center cursor-pointer"
+                >
+                  <PhoneCall className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                  <span>{t('callDonor')}</span>
+                </a>
 
-        {/* In-App Direct Chat Button */}
-        <button
-          onClick={handleInAppChat}
-          className="w-full py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center cursor-pointer active:scale-98"
-        >
-          <MessageSquare className="h-3.5 w-3.5 shrink-0" />
-          <span>Chat in RakhtDaan App</span>
-        </button>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-2.5 px-2 rounded-xl sm:rounded-2xl bg-[#25D366] hover:bg-[#20ba59] active:scale-95 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center cursor-pointer"
+                >
+                  <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                  <span>{t('chatWhatsApp')}</span>
+                </a>
+              </div>
+            ) : (
+              <div className="px-2.5 py-1.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/70 border border-zinc-200 dark:border-zinc-700 text-[10px] text-zinc-500 flex items-center gap-1.5">
+                <Lock className="h-3 w-3 shrink-0" />
+                <span>
+                  {existingConn?.status === 'PENDING'
+                    ? 'Connection request pending donor approval'
+                    : 'Direct phone hidden until connection accepted'}
+                </span>
+              </div>
+            )}
+
+            {existingConn?.status === 'PENDING' ? (
+              <Link
+                href={`/messages?connId=${existingConn.id}`}
+                className="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center"
+              >
+                <Clock className="h-3.5 w-3.5 shrink-0" />
+                <span>Connection Pending • View</span>
+              </Link>
+            ) : !donor.privacy_show_phone && !isConnected ? (
+              <button
+                onClick={handleConnectRequest}
+                className="w-full py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center cursor-pointer active:scale-98"
+              >
+                <UserPlus className="h-3.5 w-3.5 shrink-0" />
+                <span>Send Safe Connection Request</span>
+              </button>
+            ) : (
+              <button
+                onClick={handleInAppChat}
+                className="w-full py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow-xs transition-all text-center cursor-pointer active:scale-98"
+              >
+                <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+                <span>Chat in RakhtDaan App</span>
+              </button>
+            )}
+          </>
+        )}
       </div>
 
     </div>

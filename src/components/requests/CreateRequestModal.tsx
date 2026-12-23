@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { PlusCircle, Building2, User, PhoneCall } from 'lucide-react';
-import { BloodGroup, BLOOD_GROUPS } from '@/lib/constants';
+import { BloodGroup, BLOOD_GROUPS, LOCATION_DATA, REASON_CATEGORIES } from '@/lib/constants';
 import { Modal } from '@/components/ui/Modal';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
@@ -20,39 +20,56 @@ export function CreateRequestModal({ isOpen, onClose }: CreateRequestModalProps)
   const [bloodGroup, setBloodGroup] = useState<BloodGroup>('O+');
   const [unitsRequired, setUnitsRequired] = useState(1);
   const [hospitalName, setHospitalName] = useState('');
+  const [state, setState] = useState(user?.state || 'Rajasthan');
+  const [district, setDistrict] = useState(user?.district || user?.city || 'Jaipur');
   const [city, setCity] = useState(user?.city || 'Jaipur');
+  const [requiredDate, setRequiredDate] = useState(new Date().toISOString().split('T')[0]);
+  const [reasonCategory, setReasonCategory] = useState(REASON_CATEGORIES[0]);
+  const [relationship, setRelationship] = useState('Family');
   const [phone, setPhone] = useState(user?.phone || '');
   const [urgency, setUrgency] = useState<'CRITICAL' | 'URGENT' | 'NORMAL'>('CRITICAL');
   const [additionalNote, setAdditionalNote] = useState('');
+  const [confirmedAccurate, setConfirmedAccurate] = useState(true);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!patientName.trim() || !hospitalName.trim() || !city.trim()) {
-      alert("Please fill in all required fields.");
+    if (!patientName.trim() || !hospitalName.trim() || !city.trim() || !phone.trim()) {
+      alert("Please fill in all required fields including contact mobile number.");
       return;
     }
+    if (!confirmedAccurate) {
+      alert("Please confirm that the patient blood requirement details are accurate.");
+      return;
+    }
+
+    const expiryHours = urgency === 'CRITICAL' ? 48 : urgency === 'URGENT' ? 72 : 120;
 
     createBloodRequest({
       patient_name: patientName.trim(),
       blood_group: bloodGroup,
       units_required: unitsRequired,
-      required_date: new Date().toISOString().split('T')[0],
-      required_time: urgency === 'CRITICAL' ? 'Immediate' : 'Within 24 Hours',
+      required_date: requiredDate || new Date().toISOString().split('T')[0],
+      required_time: urgency === 'CRITICAL' ? 'Immediate' : urgency === 'URGENT' ? 'Within 24 Hours' : 'Within 2-3 Days',
       hospital_name: hospitalName.trim(),
-      state: "Rajasthan",
-      district: city,
+      state: state.trim() || 'Rajasthan',
+      district: district.trim() || city.trim(),
       city: city.trim(),
-      locality: "",
-      pincode: "302001",
+      locality: user?.locality || '',
+      pincode: user?.pincode || '',
       urgency: urgency,
-      reason_category: "Medical Emergency",
-      patient_relationship: "Family / Self",
-      additional_info: additionalNote ? `${additionalNote} | Phone: ${phone || user?.phone || 'Contact via App'}` : `Phone: ${phone || user?.phone || 'Contact via App'}`,
+      reason_category: reasonCategory,
+      patient_relationship: relationship,
+      additional_info: additionalNote.trim()
+        ? `${additionalNote.trim()} | Phone: ${phone.trim()}`
+        : `Phone: ${phone.trim()}`,
       contact_preference: 'PHONE',
-      confirmed_accurate: true,
-      expires_at: new Date(Date.now() + 48 * 3600 * 1000).toISOString()
+      confirmed_accurate: confirmedAccurate,
+      expires_at: new Date(Date.now() + expiryHours * 3600 * 1000).toISOString()
     });
 
+    setPatientName('');
+    setHospitalName('');
+    setAdditionalNote('');
     onClose();
   };
 
@@ -84,7 +101,7 @@ export function CreateRequestModal({ isOpen, onClose }: CreateRequestModalProps)
           </div>
         </div>
 
-        {/* 2. Blood Group (Big Visual Pills) */}
+        {/* 2. Blood Group */}
         <div className="space-y-1.5">
           <label className="block text-xs font-black text-zinc-800 dark:text-zinc-200">
             {t('bloodGroupNeededLabel')}
@@ -147,7 +164,7 @@ export function CreateRequestModal({ isOpen, onClose }: CreateRequestModalProps)
           </div>
         </div>
 
-        {/* 4. Hospital & City */}
+        {/* 4. Hospital & Required Date */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1">
             <label className="block text-xs font-black text-zinc-800 dark:text-zinc-200">
@@ -168,6 +185,51 @@ export function CreateRequestModal({ isOpen, onClose }: CreateRequestModalProps)
 
           <div className="space-y-1">
             <label className="block text-xs font-black text-zinc-800 dark:text-zinc-200">
+              Required Date *
+            </label>
+            <input
+              type="date"
+              required
+              value={requiredDate}
+              onChange={(e) => setRequiredDate(e.target.value)}
+              className="w-full px-3 py-2.5 sm:py-3 text-xs sm:text-sm font-bold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
+            />
+          </div>
+        </div>
+
+        {/* 5. State, District & City */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="space-y-1">
+            <label className="block text-xs font-black text-zinc-800 dark:text-zinc-200">
+              State *
+            </label>
+            <select
+              value={state}
+              onChange={(e) => setState(e.target.value)}
+              className="w-full px-3 py-2.5 text-xs sm:text-sm font-bold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
+            >
+              {LOCATION_DATA.map(s => (
+                <option key={s.state} value={s.state}>{s.state}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-xs font-black text-zinc-800 dark:text-zinc-200">
+              District *
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. Jaipur"
+              value={district}
+              onChange={(e) => setDistrict(e.target.value)}
+              className="w-full px-3 py-2.5 text-xs sm:text-sm font-bold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-xs font-black text-zinc-800 dark:text-zinc-200">
               {t('cityLabel')}
             </label>
             <input
@@ -176,12 +238,47 @@ export function CreateRequestModal({ isOpen, onClose }: CreateRequestModalProps)
               placeholder={t('cityModalPlaceholder')}
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              className="w-full px-3 py-2.5 sm:py-3 text-xs sm:text-sm font-bold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
+              className="w-full px-3 py-2.5 text-xs sm:text-sm font-bold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
             />
           </div>
         </div>
 
-        {/* 5. Contact Phone Number */}
+        {/* 6. Medical Reason & Relationship */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <label className="block text-xs font-black text-zinc-800 dark:text-zinc-200">
+              Medical Reason *
+            </label>
+            <select
+              value={reasonCategory}
+              onChange={(e) => setReasonCategory(e.target.value)}
+              className="w-full px-3 py-2.5 text-xs font-bold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
+            >
+              {REASON_CATEGORIES.map(r => (
+                <option key={r} value={r}>{r}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-xs font-black text-zinc-800 dark:text-zinc-200">
+              Relationship with Patient
+            </label>
+            <select
+              value={relationship}
+              onChange={(e) => setRelationship(e.target.value)}
+              className="w-full px-3 py-2.5 text-xs font-bold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
+            >
+              <option value="Self">Self</option>
+              <option value="Family">Parent / Sibling / Spouse</option>
+              <option value="Relative">Relative</option>
+              <option value="Friend">Friend</option>
+              <option value="Hospital Staff">Hospital / Blood Bank</option>
+            </select>
+          </div>
+        </div>
+
+        {/* 7. Contact Phone Number */}
         <div className="space-y-1">
           <label className="block text-xs font-black text-zinc-800 dark:text-zinc-200">
             {t('phoneLabel')}
@@ -212,6 +309,19 @@ export function CreateRequestModal({ isOpen, onClose }: CreateRequestModalProps)
             className="w-full px-3 py-2.5 text-xs sm:text-sm font-semibold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-zinc-100"
           />
         </div>
+
+        {/* Mandatory Accuracy Confirmation */}
+        <label className="flex items-start gap-2.5 p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-xs cursor-pointer">
+          <input
+            type="checkbox"
+            checked={confirmedAccurate}
+            onChange={(e) => setConfirmedAccurate(e.target.checked)}
+            className="h-4 w-4 mt-0.5 rounded text-red-600 focus:ring-red-500 shrink-0"
+          />
+          <span className="font-bold text-amber-900 dark:text-amber-200">
+            I confirm this is a genuine medical blood requirement and no commercial buying/selling is involved.
+          </span>
+        </label>
 
         {/* Action Buttons */}
         <div className="pt-2 flex items-center justify-end gap-2 border-t border-zinc-100 dark:border-zinc-800">

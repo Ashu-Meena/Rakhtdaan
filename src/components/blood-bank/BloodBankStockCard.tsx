@@ -125,6 +125,21 @@ export function BloodBankStockCard({ bloodBank, selectedGroupFilter }: BloodBank
             );
           })}
         </div>
+
+        {/* Component Availability */}
+        {inv && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px] sm:text-xs">
+            <span className="px-2 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold">
+              Whole Blood: <strong>{inv.stock_whole_blood}</strong>
+            </span>
+            <span className="px-2 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold">
+              Platelets (SDP): <strong>{inv.stock_platelets_sdp}</strong>
+            </span>
+            <span className="px-2 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold">
+              FFP: <strong>{inv.stock_ffp}</strong>
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Contact & Hours Footer */}

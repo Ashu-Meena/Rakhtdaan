@@ -43,7 +43,10 @@ function RegisterContent() {
   const [dob, setDob] = useState('2000-01-01');
 
   // Donor Specific
-  const [bloodGroup, setBloodGroup] = useState<BloodGroup>('O+');
+  const bgParam = searchParams.get('bg') as BloodGroup | null;
+  const [bloodGroup, setBloodGroup] = useState<BloodGroup>(
+    bgParam && BLOOD_GROUPS.includes(bgParam) ? bgParam : 'O+'
+  );
   const [hasDonatedBefore, setHasDonatedBefore] = useState(false);
   const [lastDonationDate, setLastDonationDate] = useState('');
   const [totalDonations, setTotalDonations] = useState(0);
@@ -51,6 +54,7 @@ function RegisterContent() {
 
   // Location
   const [state, setState] = useState('Rajasthan');
+  const [district, setDistrict] = useState('Jaipur');
   const [city, setCity] = useState('Jaipur');
   const [locality, setLocality] = useState('');
   const [pincode, setPincode] = useState('302001');
@@ -131,7 +135,7 @@ function RegisterContent() {
       gender,
       date_of_birth: dob,
       state,
-      district: city.trim(),
+      district: district.trim() || city.trim(),
       city: city.trim(),
       locality: locality.trim(),
       pincode: pincode.trim(),
@@ -605,7 +609,19 @@ function RegisterContent() {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-xs font-black text-zinc-700 dark:text-zinc-300">City / District *</label>
+                <label className="block text-xs font-black text-zinc-700 dark:text-zinc-300">District *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Jaipur"
+                  value={district}
+                  onChange={(e) => setDistrict(e.target.value)}
+                  className="w-full px-3.5 py-3 text-xs sm:text-sm font-bold rounded-2xl bg-zinc-50 dark:bg-zinc-800 border"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="block text-xs font-black text-zinc-700 dark:text-zinc-300">City *</label>
                 <input
                   type="text"
                   required

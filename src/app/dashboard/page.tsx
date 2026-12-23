@@ -35,13 +35,15 @@ export default function DashboardPage() {
     donations, 
     updateDonorAvailability,
     updateBloodRequestStatus,
+    acceptConnectionRequest,
+    declineConnectionRequest,
     recordDonation,
     updateProfile,
     registerAsDonor
   } = useAuth();
   const { t } = useLanguage();
 
-  const [activeTab, setActiveTab] = useState(user?.role === 'blood_bank' ? 'inventory' : 'overview');
+  const [tabOverride, setTabOverride] = useState<string | null>(null);
   const [createReqOpen, setCreateReqOpen] = useState(false);
   const [recordDonationOpen, setRecordDonationOpen] = useState(false);
   const [editProfileOpen, setEditProfileOpen] = useState(false);
@@ -50,6 +52,9 @@ export default function DashboardPage() {
 
   // Form States for Donor Registration on Dashboard
   const [regBloodGroup, setRegBloodGroup] = useState<BloodGroup>('O+');
+  const [regPhone, setRegPhone] = useState('');
+  const [regState, setRegState] = useState('Rajasthan');
+  const [regCity, setRegCity] = useState('Jaipur');
   const [regGender, setRegGender] = useState('Male');
   const [regDob, setRegDob] = useState('2000-01-01');
   const [regWeightOk, setRegWeightOk] = useState(true);
@@ -64,6 +69,9 @@ export default function DashboardPage() {
   // Form States for Profile Edit
   const [fullName, setFullName] = useState(user?.full_name || '');
   const [phone, setPhone] = useState(user?.phone || '');
+  const [editCity, setEditCity] = useState(user?.city || '');
+  const [editLocality, setEditLocality] = useState(user?.locality || '');
+  const [editBio, setEditBio] = useState(donorProfile?.bio || '');
   const [privacyPhone, setPrivacyPhone] = useState<boolean>(donorProfile?.privacy_show_phone ?? false);
   const [privacyLocality, setPrivacyLocality] = useState<boolean>(donorProfile?.privacy_show_locality ?? true);
 
@@ -98,6 +106,9 @@ export default function DashboardPage() {
     updateProfile({
       full_name: fullName,
       phone,
+      city: editCity || user.city,
+      locality: editLocality,
+      bio: editBio,
       privacy_show_phone: privacyPhone,
       privacy_show_locality: privacyLocality
     });
@@ -107,6 +118,22 @@ export default function DashboardPage() {
   const isBloodBank = user.role === 'blood_bank' || Boolean(bloodBankProfile);
   const isDonor = Boolean(donorProfile) || user.role === 'donor';
   const isAdmin = user.role === 'admin';
+  const activeTab = tabOverride || (isBloodBank ? 'inventory' : 'overview');
+
+  const totalDonationCount = Math.max(donorProfile?.total_donations || 0, myDonations.length);
+  const latestDonationDate = donorProfile?.last_donation_date || myDonations[0]?.donation_date;
+  const nextEligibleDate = latestDonationDate
+    ? new Date(new Date(latestDonationDate).getTime() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+    : null;
+  const isCoolingDown = nextEligibleDate ? new Date(nextEligibleDate) > new Date() : false;
+
+  const earnedBadges = [
+    ...(totalDonationCount >= 1 ? [{ title: 'First Life Saved', desc: 'Recorded your first voluntary blood donation.', tone: 'amber' as const }] : []),
+    ...(totalDonationCount >= 3 ? [{ title: 'Lifesaver (3+)', desc: 'Completed 3 or more voluntary donations.', tone: 'amber' as const }] : []),
+    ...(totalDonationCount >= 5 ? [{ title: 'Community Hero (5+)', desc: 'Completed 5 or more voluntary donations.', tone: 'amber' as const }] : []),
+    ...(totalDonationCount >= 10 ? [{ title: 'Master Lifesaver (10+)', desc: 'Elite recognition for 10+ voluntary donations.', tone: 'amber' as const }] : []),
+    ...(donorProfile?.verification_status === 'VERIFIED' ? [{ title: 'Community Verified', desc: 'Identity & donor profile verified by moderators.', tone: 'emerald' as const }] : []),
+  ];
 
   const tabs = isBloodBank
     ? [
@@ -128,15 +155,22 @@ export default function DashboardPage() {
 
   const handleDonorRegistrationSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!regPhone.trim() || !regCity.trim()) {
+      alert("Please enter your contact phone number and city.");
+      return;
+    }
     if (!regWeightOk || !regHealthOk || !regPledgeOk) {
       alert("Please confirm all medical eligibility and voluntary donation declarations.");
       return;
     }
     registerAsDonor({
       bloodGroup: regBloodGroup,
+      phone: regPhone.trim(),
       gender: regGender,
       dateOfBirth: regDob,
-      city: city || user.city,
+      state: regState.trim() || user.state,
+      city: regCity.trim() || user.city,
+      district: regCity.trim() || user.district,
       privacyShowPhone: true,
       privacyShowLocality: true,
       privacyUrgentOptIn: true
@@ -181,7 +215,12 @@ export default function DashboardPage() {
             </p>
           </div>
           <button
-            onClick={() => setRegisterDonorModalOpen(true)}
+            onClick={() => {
+              setRegPhone(user.phone || '');
+              setRegState(user.state || 'Rajasthan');
+              setRegCity(user.city || 'Jaipur');
+              setRegisterDonorModalOpen(true);
+            }}
             className="w-full sm:w-auto px-5 py-2.5 sm:py-3 bg-white text-red-700 hover:bg-red-50 font-black text-xs rounded-2xl shadow-lg shrink-0 flex items-center justify-center gap-1.5 transition-all hover:scale-102 cursor-pointer text-center"
           >
             <UserPlus className="h-4 w-4" /> Complete Donor Registration
@@ -390,7 +429,7 @@ export default function DashboardPage() {
 
       {/* Tabs Navbar */}
       {!isAdmin && (
-        <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
+        <Tabs tabs={tabs} activeTab={activeTab} onChange={setTabOverride} />
       )}
 
       {/* Tab: Blood Stock Inventory (For Blood Bank Accounts) */}
@@ -436,14 +475,32 @@ export default function DashboardPage() {
                   onClick={() => {
                     setFullName(user.full_name || '');
                     setPhone(user.phone || '');
+                    setEditCity(user.city || '');
+                    setEditLocality(user.locality || '');
+                    setEditBio(donorProfile?.bio || '');
                     setPrivacyPhone(donorProfile?.privacy_show_phone ?? false);
                     setPrivacyLocality(donorProfile?.privacy_show_locality ?? true);
                     setEditProfileOpen(true);
                   }}
-                  className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-white"
+                  className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-white cursor-pointer"
                 >
                   <Settings className="h-4 w-4" />
                 </button>
+              </div>
+
+              <div className="space-y-1.5 text-xs pb-2 border-b border-zinc-100 dark:border-zinc-800">
+                <div className="flex items-center justify-between">
+                  <span className="text-zinc-500">Email:</span>
+                  <span className="font-bold text-zinc-900 dark:text-zinc-100 truncate max-w-[180px]">{user.email}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-zinc-500">Phone:</span>
+                  <span className="font-bold text-zinc-900 dark:text-zinc-100">{user.phone || 'Not set'}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-zinc-500">Location:</span>
+                  <span className="font-bold text-zinc-900 dark:text-zinc-100">{user.city}, {user.state}</span>
+                </div>
               </div>
 
               {donorProfile ? (
@@ -464,14 +521,25 @@ export default function DashboardPage() {
 
                   <div className="flex items-center justify-between">
                     <span className="text-zinc-500 font-medium">Recorded Donations:</span>
-                    <span className="font-bold text-zinc-900 dark:text-zinc-100">{donorProfile.total_donations} Times</span>
+                    <span className="font-bold text-zinc-900 dark:text-zinc-100">{totalDonationCount} Times</span>
                   </div>
+
+                  {nextEligibleDate && (
+                    <div className="flex items-center justify-between">
+                      <span className="text-zinc-500 font-medium">Next Eligible Date:</span>
+                      <Badge variant={isCoolingDown ? 'warning' : 'success'} size="sm">
+                        {isCoolingDown ? formatDate(nextEligibleDate) : 'Eligible Now'}
+                      </Badge>
+                    </div>
+                  )}
                 </div>
               ) : bloodBankProfile ? (
                 <div className="space-y-2 text-xs">
                   <p className="font-bold">{bloodBankProfile.name}</p>
                   <p className="text-zinc-500">License: {bloodBankProfile.license_number}</p>
-                  <Badge variant="success">Official Licensed Unit</Badge>
+                  <Badge variant={bloodBankProfile.is_verified ? 'success' : 'warning'}>
+                    {bloodBankProfile.is_verified ? 'Official Licensed Unit' : 'Pending Verification'}
+                  </Badge>
                 </div>
               ) : (
                 <p className="text-xs text-zinc-500">Registered community account.</p>
@@ -484,23 +552,35 @@ export default function DashboardPage() {
                 <Award className="h-5 w-5 text-amber-500" /> Community Badges
               </h3>
 
-              <div className="space-y-2 text-xs">
-                <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 rounded-2xl flex items-center gap-3">
-                  <Award className="h-6 w-6 text-amber-600 shrink-0" />
-                  <div>
-                    <span className="font-extrabold text-amber-900 dark:text-amber-200 block">First Life Saved</span>
-                    <span className="text-amber-700 dark:text-amber-300 text-[11px]">Awarded for voluntary blood donation participation.</span>
-                  </div>
+              {earnedBadges.length === 0 ? (
+                <div className="p-4 bg-zinc-50 dark:bg-zinc-800/60 rounded-2xl text-xs text-zinc-500 space-y-1">
+                  <p className="font-bold text-zinc-700 dark:text-zinc-300">No badges earned yet</p>
+                  <p>Record your first voluntary blood donation or complete verification to unlock community badges.</p>
                 </div>
-
-                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 rounded-2xl flex items-center gap-3">
-                  <ShieldCheck className="h-6 w-6 text-emerald-600 shrink-0" />
-                  <div>
-                    <span className="font-extrabold text-emerald-900 dark:text-emerald-200 block">Community Verified</span>
-                    <span className="text-emerald-700 dark:text-emerald-300 text-[11px]">Identity & location verified by moderators.</span>
-                  </div>
+              ) : (
+                <div className="space-y-2 text-xs">
+                  {earnedBadges.map((badge) => (
+                    <div
+                      key={badge.title}
+                      className={`p-3 rounded-2xl border flex items-center gap-3 ${
+                        badge.tone === 'emerald'
+                          ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-900'
+                          : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900'
+                      }`}
+                    >
+                      {badge.tone === 'emerald' ? (
+                        <ShieldCheck className="h-6 w-6 text-emerald-600 shrink-0" />
+                      ) : (
+                        <Award className="h-6 w-6 text-amber-600 shrink-0" />
+                      )}
+                      <div>
+                        <span className="font-extrabold text-zinc-900 dark:text-zinc-100 block">{badge.title}</span>
+                        <span className="text-zinc-600 dark:text-zinc-300 text-[11px]">{badge.desc}</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Active Connections List */}
@@ -514,14 +594,21 @@ export default function DashboardPage() {
                 <p className="text-xs text-zinc-500">No active connection requests yet.</p>
               ) : (
                 <div className="space-y-2 text-xs">
-                  {myConnections.map(c => (
-                    <div key={c.id} className="p-3 bg-zinc-50 dark:bg-zinc-800 rounded-xl flex items-center justify-between">
-                      <span className="font-bold">Connection #{c.id.slice(-4)}</span>
-                      <Badge variant={c.status === 'ACCEPTED' ? 'success' : 'warning'}>
-                        {c.status}
-                      </Badge>
-                    </div>
-                  ))}
+                  {myConnections.slice(0, 4).map(c => {
+                    const partner = c.requester_id === user.id ? c.donor : c.requester;
+                    return (
+                      <Link
+                        key={c.id}
+                        href={`/messages?connId=${c.id}`}
+                        className="p-3 bg-zinc-50 dark:bg-zinc-800 rounded-xl flex items-center justify-between hover:bg-zinc-100 dark:hover:bg-zinc-700/60 transition-colors"
+                      >
+                        <span className="font-bold truncate pr-2">{partner?.full_name || `Connection #${c.id.slice(-4)}`}</span>
+                        <Badge variant={c.status === 'ACCEPTED' ? 'success' : c.status === 'PENDING' ? 'warning' : 'default'}>
+                          {c.status}
+                        </Badge>
+                      </Link>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -554,8 +641,13 @@ export default function DashboardPage() {
                 <div key={req.id} className="p-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 space-y-3 text-xs">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <span className="font-black text-sm text-zinc-900 dark:text-white block">{req.patient_name}</span>
+                      <Link href={`/blood-requests/${req.id}`} className="font-black text-sm text-zinc-900 dark:text-white hover:text-red-600 block">
+                        {req.patient_name}
+                      </Link>
                       <span className="text-zinc-500">{req.hospital_name}, {req.city}</span>
+                      <span className="block text-[11px] text-zinc-500 mt-0.5">
+                        Units: {req.units_fulfilled}/{req.units_required} fulfilled • {req.response_count || 0} response(s)
+                      </span>
                     </div>
                     <span className="px-2.5 py-1 rounded-xl bg-red-600 text-white font-black">{req.blood_group}</span>
                   </div>
@@ -563,16 +655,26 @@ export default function DashboardPage() {
                     <Badge variant={req.status === 'FULFILLED' ? 'success' : req.status === 'CANCELLED' ? 'default' : 'warning'}>
                       {req.status}
                     </Badge>
-                    <div className="flex items-center gap-1.5">
-                      {req.status !== 'FULFILLED' && (
-                        <button
-                          onClick={() => updateBloodRequestStatus(req.id, 'FULFILLED')}
-                          className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
-                        >
-                          Mark Fulfilled
-                        </button>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {req.status !== 'FULFILLED' && req.status !== 'CANCELLED' && (
+                        <>
+                          {req.units_fulfilled + 1 < req.units_required && (
+                            <button
+                              onClick={() => updateBloodRequestStatus(req.id, 'PARTIALLY_FULFILLED', req.units_fulfilled + 1)}
+                              className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold cursor-pointer"
+                            >
+                              +1 Unit
+                            </button>
+                          )}
+                          <button
+                            onClick={() => updateBloodRequestStatus(req.id, 'FULFILLED', req.units_required)}
+                            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
+                          >
+                            Mark Fulfilled
+                          </button>
+                        </>
                       )}
-                      {req.status === 'OPEN' && (
+                      {(req.status === 'OPEN' || req.status === 'RESPONSES_RECEIVED') && (
                         <button
                           onClick={() => updateBloodRequestStatus(req.id, 'CANCELLED')}
                           className="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold cursor-pointer"
@@ -580,6 +682,9 @@ export default function DashboardPage() {
                           Cancel
                         </button>
                       )}
+                      <Link href={`/blood-requests/${req.id}`} className="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 font-bold">
+                        Details
+                      </Link>
                     </div>
                   </div>
                 </div>
@@ -608,19 +713,37 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {myConnections.map(c => {
                 const partner = c.requester_id === user.id ? c.donor : c.requester;
+                const isPendingForMe = c.donor_id === user.id && c.status === 'PENDING';
                 return (
-                  <div key={c.id} className="p-4 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3 text-xs">
+                  <div key={c.id} className="p-4 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                     <div>
                       <span className="font-black text-sm text-zinc-900 dark:text-white block">
                         {partner?.full_name || `Connection #${c.id.slice(-4)}`}
                       </span>
                       <span className="text-zinc-500">{partner?.city || user.city}</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant={c.status === 'ACCEPTED' ? 'success' : 'warning'}>{c.status}</Badge>
-                      <Link href={`/messages?connId=${c.id}`} className="px-3 py-1.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-bold">
-                        Chat
-                      </Link>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant={c.status === 'ACCEPTED' ? 'success' : c.status === 'PENDING' ? 'warning' : 'default'}>{c.status}</Badge>
+                      {isPendingForMe ? (
+                        <>
+                          <button
+                            onClick={() => acceptConnectionRequest(c.id)}
+                            className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer"
+                          >
+                            Accept
+                          </button>
+                          <button
+                            onClick={() => declineConnectionRequest(c.id)}
+                            className="px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold cursor-pointer"
+                          >
+                            Decline
+                          </button>
+                        </>
+                      ) : (
+                        <Link href={`/messages?connId=${c.id}`} className="px-3 py-1.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-bold">
+                          Chat
+                        </Link>
+                      )}
                     </div>
                   </div>
                 );
@@ -755,6 +878,37 @@ export default function DashboardPage() {
               className="w-full px-3 py-2.5 rounded-xl border dark:bg-zinc-800 font-bold"
             />
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="block font-black text-zinc-700 dark:text-zinc-300">City</label>
+              <input
+                type="text"
+                value={editCity}
+                onChange={(e) => setEditCity(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border dark:bg-zinc-800 font-bold"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="block font-black text-zinc-700 dark:text-zinc-300">Locality</label>
+              <input
+                type="text"
+                value={editLocality}
+                onChange={(e) => setEditLocality(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border dark:bg-zinc-800 font-bold"
+              />
+            </div>
+          </div>
+          {donorProfile && (
+            <div className="space-y-1">
+              <label className="block font-black text-zinc-700 dark:text-zinc-300">Donor Bio</label>
+              <input
+                type="text"
+                value={editBio}
+                onChange={(e) => setEditBio(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-xl border dark:bg-zinc-800 font-bold"
+              />
+            </div>
+          )}
           <div className="space-y-2 pt-2 border-t dark:border-zinc-800">
             <label className="flex items-center gap-2 cursor-pointer">
               <input
@@ -813,6 +967,40 @@ export default function DashboardPage() {
                   {bg}
                 </button>
               ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="space-y-1">
+              <label className="block font-black text-zinc-700 dark:text-zinc-300">Mobile Number *</label>
+              <input
+                type="tel"
+                required
+                placeholder="10-digit mobile"
+                value={regPhone}
+                onChange={(e) => setRegPhone(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border dark:bg-zinc-800 font-bold"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="block font-black text-zinc-700 dark:text-zinc-300">State *</label>
+              <input
+                type="text"
+                required
+                value={regState}
+                onChange={(e) => setRegState(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border dark:bg-zinc-800 font-bold"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="block font-black text-zinc-700 dark:text-zinc-300">City *</label>
+              <input
+                type="text"
+                required
+                value={regCity}
+                onChange={(e) => setRegCity(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border dark:bg-zinc-800 font-bold"
+              />
             </div>
           </div>
 

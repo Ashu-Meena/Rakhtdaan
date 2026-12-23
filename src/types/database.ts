@@ -182,6 +182,24 @@ export interface Campaign {
   registration_count?: number;
 }
 
+export interface CampaignRegistration {
+  id: string;
+  campaign_id: string;
+  user_id?: string;
+  full_name: string;
+  phone: string;
+  blood_group: BloodGroup;
+  created_at: string;
+}
+
+export interface UserBlock {
+  id: string;
+  blocker_id: string;
+  blocked_id: string;
+  reason?: string;
+  created_at: string;
+}
+
 export interface BloodBankInventory {
   id: string;
   blood_bank_id: string;
