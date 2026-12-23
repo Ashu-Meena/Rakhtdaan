@@ -46,9 +46,14 @@ export function RequestCard({ request }: RequestCardProps) {
   const rawPhone = (phoneMatch ? phoneMatch[1].trim() : '') || request.requester?.phone || '';
   const cleanPhone = rawPhone ? rawPhone.replace(/[^0-9+]/g, '') : '';
   const canContactDirect = Boolean(user && cleanPhone);
+  const visibleAdditionalInfo = request.additional_info
+    ? (user
+        ? request.additional_info
+        : request.additional_info.replace(/Phone:\s*[+0-9\s-]+/gi, 'Phone: Log in to view'))
+    : '';
 
   const shareText = encodeURIComponent(
-    `🚨 *URGENT BLOOD NEEDED* 🚨\n\nPatient: ${request.patient_name}\nBlood Group: *${request.blood_group}*\nUnits Required: ${request.units_required} Unit(s)\nHospital: ${request.hospital_name}, ${request.city}\nUrgency: ${isCritical ? 'Immediate Emergency' : 'Within 24 Hours'}${rawPhone ? `\nContact: ${rawPhone}` : ''}\n\nPlease share in local groups!`
+    `🚨 *URGENT BLOOD NEEDED* 🚨\n\nPatient: ${request.patient_name}\nBlood Group: *${request.blood_group}*\nUnits Required: ${request.units_required} Unit(s)\nHospital: ${request.hospital_name}, ${request.city}\nUrgency: ${isCritical ? 'Immediate Emergency' : 'Within 24 Hours'}${canContactDirect ? `\nContact: ${rawPhone}` : ''}\n\nPlease share in local groups!`
   );
 
   const whatsappShareUrl = `https://api.whatsapp.com/send?text=${shareText}`;
@@ -157,9 +162,9 @@ export function RequestCard({ request }: RequestCardProps) {
         </div>
 
         {/* Note if available */}
-        {request.additional_info && (
+        {visibleAdditionalInfo && (
           <p className="text-[11px] sm:text-xs text-zinc-600 dark:text-zinc-300 bg-zinc-50 dark:bg-zinc-800/50 p-2 sm:p-2.5 rounded-xl border border-zinc-100 dark:border-zinc-800 line-clamp-2">
-            {request.additional_info}
+            {visibleAdditionalInfo}
           </p>
         )}
       </div>

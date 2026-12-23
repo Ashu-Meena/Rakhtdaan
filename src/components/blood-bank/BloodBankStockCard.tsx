@@ -37,9 +37,9 @@ export function BloodBankStockCard({ bloodBank, selectedGroupFilter }: BloodBank
   };
 
   const getStockBadge = (units: number) => {
-    if (units === 0) return { label: '0 Units', color: 'text-red-600 dark:text-red-400 font-bold' };
-    if (units < 5) return { label: `${units} Units`, color: 'text-amber-600 dark:text-amber-400 font-bold' };
-    return { label: `${units} Units`, color: 'text-emerald-600 dark:text-emerald-400 font-bold' };
+    if (units === 0) return { count: '0', unitText: 'Units', color: 'text-red-600 dark:text-red-400 font-bold' };
+    if (units < 5) return { count: `${units}`, unitText: units === 1 ? 'Unit' : 'Units', color: 'text-amber-600 dark:text-amber-400 font-bold' };
+    return { count: `${units}`, unitText: 'Units', color: 'text-emerald-600 dark:text-emerald-400 font-bold' };
   };
 
   return (
@@ -121,8 +121,11 @@ export function BloodBankStockCard({ bloodBank, selectedGroupFilter }: BloodBank
                 <span className="font-black text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 block leading-tight">
                   {bg}
                 </span>
-                <span className={`text-[9px] sm:text-[11px] font-extrabold block truncate leading-tight mt-0.5 ${status.color}`}>
-                  {status.label}
+                <span className={`text-xs sm:text-sm font-black block leading-tight mt-0.5 ${status.color}`}>
+                  {status.count}
+                </span>
+                <span className="text-[9px] sm:text-[10px] font-bold text-zinc-500 dark:text-zinc-400 block leading-tight">
+                  {status.unitText}
                 </span>
               </div>
             );

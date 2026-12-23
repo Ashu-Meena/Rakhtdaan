@@ -55,7 +55,6 @@ export function Navbar() {
 
   const navLinks = isAdmin
     ? [
-        { href: '/admin', label: staffLabel, icon: ShieldCheck },
         { href: '/blood-banks', label: t('bloodBanksNav'), icon: Building2 },
         { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
         { href: '/find-donors', label: t('findDonors'), icon: Search },
@@ -200,7 +199,7 @@ export function Navbar() {
           </div>
 
           {/* Desktop Navigation Links — only xl+ to prevent overlap on small laptops */}
-          <nav className="hidden xl:flex items-center gap-1.5 xl:gap-3 justify-center shrink-0">
+          <nav className="hidden xl:flex items-center gap-1 xl:gap-1.5 justify-center min-w-0">
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
               return (
@@ -208,7 +207,7 @@ export function Navbar() {
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    'px-2.5 xl:px-3.5 py-2 rounded-xl text-[11px] xl:text-xs font-black transition-colors flex items-center gap-1 xl:gap-1.5 whitespace-nowrap',
+                    'px-2 xl:px-2.5 py-1.5 rounded-xl text-[11px] xl:text-xs font-black transition-colors flex items-center gap-1 xl:gap-1.5 whitespace-nowrap',
                     isActive
                       ? 'bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400 border border-red-200 dark:border-red-900'
                       : 'text-zinc-700 hover:text-zinc-900 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:text-white dark:hover:bg-zinc-900'
@@ -289,7 +288,7 @@ export function Navbar() {
                       user.full_name[0]
                     )}
                   </div>
-                  <span className="hidden md:inline text-xs font-bold text-zinc-800 dark:text-zinc-200">
+                  <span className="hidden md:inline text-xs font-bold text-zinc-800 dark:text-zinc-200 max-w-[84px] truncate">
                     {user.full_name.split(' ')[0]}
                   </span>
                   {isBloodBank ? (

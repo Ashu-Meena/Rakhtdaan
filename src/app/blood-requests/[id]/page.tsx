@@ -73,9 +73,14 @@ export default function RequestDetailPage() {
   const rawPhone = (phoneMatch ? phoneMatch[1].trim() : '') || request.requester?.phone || '';
   const cleanPhone = rawPhone ? rawPhone.replace(/[^0-9+]/g, '') : '';
   const canContactDirect = Boolean(user && cleanPhone);
+  const visibleAdditionalInfo = request.additional_info
+    ? (user
+        ? request.additional_info
+        : request.additional_info.replace(/Phone:\s*[+0-9\s-]+/gi, 'Phone: Log in to view'))
+    : '';
 
   const shareText = encodeURIComponent(
-    `🚨 *URGENT BLOOD NEEDED* 🚨\n\nPatient: ${request.patient_name}\nBlood Group: *${request.blood_group}*\nUnits Required: ${request.units_required} Unit(s)\nHospital: ${request.hospital_name}, ${request.city}${rawPhone ? `\nContact: ${rawPhone}` : ''}\n\nPlease help or share in your groups!`
+    `🚨 *URGENT BLOOD NEEDED* 🚨\n\nPatient: ${request.patient_name}\nBlood Group: *${request.blood_group}*\nUnits Required: ${request.units_required} Unit(s)\nHospital: ${request.hospital_name}, ${request.city}${canContactDirect ? `\nContact: ${rawPhone}` : ''}\n\nPlease help or share in your groups!`
   );
 
   const directWhatsAppUrl = cleanPhone
@@ -173,8 +178,8 @@ export default function RequestDetailPage() {
           <div className="w-full h-2.5 bg-zinc-200 dark:bg-zinc-700 rounded-full overflow-hidden">
             <div className="h-full bg-emerald-500 transition-all duration-300" style={{ width: `${progressPct}%` }} />
           </div>
-          {request.additional_info && (
-            <p className="text-xs text-zinc-600 dark:text-zinc-300 pt-1">{request.additional_info}</p>
+          {visibleAdditionalInfo && (
+            <p className="text-xs text-zinc-600 dark:text-zinc-300 pt-1">{visibleAdditionalInfo}</p>
           )}
         </div>
 

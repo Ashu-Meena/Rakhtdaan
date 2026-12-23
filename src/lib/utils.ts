@@ -41,7 +41,9 @@ export function formatRelativeTime(dateString?: string | null): string {
 export function maskName(name: string, privacyShowPublic: boolean = true): string {
   if (!name) return 'Anonymous Donor';
   if (privacyShowPublic) return name;
-  const parts = name.trim().split(' ');
+  const cleaned = name.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'Anonymous Donor';
   if (parts.length === 1) return parts[0];
   return `${parts[0]} ${parts[parts.length - 1][0]}.`;
 }

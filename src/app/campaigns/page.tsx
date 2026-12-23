@@ -165,6 +165,7 @@ export default function CampaignsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         {campaigns.map((c) => {
+          const isClosedDrive = c.status === 'COMPLETED' || c.status === 'CANCELLED';
           const isRegistered = Boolean(
             user && campaignRegistrations.some(r => r.campaign_id === c.id && (r.user_id === user.id || (user.phone && r.phone === user.phone)))
           );
@@ -176,7 +177,20 @@ export default function CampaignsPage() {
               <div className="space-y-2.5">
                 <div className="flex justify-between items-start gap-2">
                   <div>
-                    <Badge variant={c.status === 'UPCOMING' ? 'info' : 'success'} size="sm">{c.status}</Badge>
+                    <Badge
+                      variant={
+                        c.status === 'UPCOMING'
+                          ? 'info'
+                          : c.status === 'ONGOING'
+                            ? 'success'
+                            : c.status === 'CANCELLED'
+                              ? 'danger'
+                              : 'default'
+                      }
+                      size="sm"
+                    >
+                      {c.status}
+                    </Badge>
                     <h3 className="text-base sm:text-xl font-black text-zinc-900 dark:text-white mt-1.5 leading-tight">{c.title}</h3>
                   </div>
                   <span className="px-2.5 py-1 bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300 font-extrabold text-[10px] sm:text-xs rounded-xl shrink-0">
@@ -208,7 +222,12 @@ export default function CampaignsPage() {
                   <span>{totalCount} {t('attendingCount')}</span>
                 </span>
                 
-                {isRegistered ? (
+                {isClosedDrive ? (
+                  <span className="px-3 py-1.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 font-bold text-[11px] rounded-xl flex items-center gap-1.5 border border-zinc-200 dark:border-zinc-700">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    <span>{c.status === 'CANCELLED' ? 'Drive Cancelled' : 'Drive Completed'}</span>
+                  </span>
+                ) : isRegistered ? (
                   <span className="px-3 sm:px-4 py-2 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-black text-xs rounded-xl flex items-center gap-1.5 border border-emerald-300 dark:border-emerald-800">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>{t('alreadyRsvp')}</span>

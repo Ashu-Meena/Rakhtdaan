@@ -31,10 +31,10 @@ export function DonorSearchFilters({
             <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </div>
           <div>
-            <h2 className="text-sm sm:text-lg font-black text-zinc-900 dark:text-zinc-100 leading-tight">
-              {t('findDonorsHeader')}
+            <h2 className="text-sm sm:text-base font-black text-zinc-900 dark:text-zinc-100 leading-tight">
+              Search &amp; Filter Donors
             </h2>
-            <span className="text-[10px] sm:text-[11px] text-zinc-500 font-medium hidden sm:inline">{t('findDonorsSub')}</span>
+            <span className="text-[10px] sm:text-[11px] text-zinc-500 font-medium hidden sm:inline">Narrow by blood group, city, verification, or availability</span>
           </div>
         </div>
 
