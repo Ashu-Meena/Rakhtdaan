@@ -34,6 +34,7 @@ export default function DashboardPage() {
     connections, 
     donations, 
     updateDonorAvailability,
+    updateBloodRequestStatus,
     recordDonation,
     updateProfile,
     registerAsDonor
@@ -432,7 +433,13 @@ export default function DashboardPage() {
               <div className="flex justify-between items-start">
                 <h3 className="font-extrabold text-base">Account Profile</h3>
                 <button
-                  onClick={() => setEditProfileOpen(true)}
+                  onClick={() => {
+                    setFullName(user.full_name || '');
+                    setPhone(user.phone || '');
+                    setPrivacyPhone(donorProfile?.privacy_show_phone ?? false);
+                    setPrivacyLocality(donorProfile?.privacy_show_locality ?? true);
+                    setEditProfileOpen(true);
+                  }}
                   className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-white"
                 >
                   <Settings className="h-4 w-4" />
@@ -520,6 +527,140 @@ export default function DashboardPage() {
             </div>
 
           </div>
+        </div>
+      )}
+
+      {/* Tab 2: My Blood Requests */}
+      {!isAdmin && activeTab === 'requests' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-black text-lg text-zinc-900 dark:text-white">
+              My Blood Requests ({myRequests.length})
+            </h3>
+            <button
+              onClick={() => setCreateReqOpen(true)}
+              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer"
+            >
+              <PlusCircle className="h-4 w-4" /> Post New Request
+            </button>
+          </div>
+          {myRequests.length === 0 ? (
+            <div className="p-8 bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 text-center text-xs text-zinc-500">
+              You have not posted any blood requests yet.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {myRequests.map(req => (
+                <div key={req.id} className="p-5 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 space-y-3 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="font-black text-sm text-zinc-900 dark:text-white block">{req.patient_name}</span>
+                      <span className="text-zinc-500">{req.hospital_name}, {req.city}</span>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-xl bg-red-600 text-white font-black">{req.blood_group}</span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-800">
+                    <Badge variant={req.status === 'FULFILLED' ? 'success' : req.status === 'CANCELLED' ? 'default' : 'warning'}>
+                      {req.status}
+                    </Badge>
+                    <div className="flex items-center gap-1.5">
+                      {req.status !== 'FULFILLED' && (
+                        <button
+                          onClick={() => updateBloodRequestStatus(req.id, 'FULFILLED')}
+                          className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer"
+                        >
+                          Mark Fulfilled
+                        </button>
+                      )}
+                      {req.status === 'OPEN' && (
+                        <button
+                          onClick={() => updateBloodRequestStatus(req.id, 'CANCELLED')}
+                          className="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tab 3: Active Connections */}
+      {!isAdmin && activeTab === 'connections' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-black text-lg text-zinc-900 dark:text-white">
+              Active Connections ({myConnections.length})
+            </h3>
+            <Link href="/messages" className="px-4 py-2 bg-red-600 text-white font-bold text-xs rounded-xl">
+              Open Messages
+            </Link>
+          </div>
+          {myConnections.length === 0 ? (
+            <div className="p-8 bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 text-center text-xs text-zinc-500">
+              No connections yet. Connect with donors or requesters to start chatting.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {myConnections.map(c => {
+                const partner = c.requester_id === user.id ? c.donor : c.requester;
+                return (
+                  <div key={c.id} className="p-4 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3 text-xs">
+                    <div>
+                      <span className="font-black text-sm text-zinc-900 dark:text-white block">
+                        {partner?.full_name || `Connection #${c.id.slice(-4)}`}
+                      </span>
+                      <span className="text-zinc-500">{partner?.city || user.city}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Badge variant={c.status === 'ACCEPTED' ? 'success' : 'warning'}>{c.status}</Badge>
+                      <Link href={`/messages?connId=${c.id}`} className="px-3 py-1.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-bold">
+                        Chat
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tab 4: My Donation Log */}
+      {!isAdmin && activeTab === 'donations' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-black text-lg text-zinc-900 dark:text-white">
+              My Donation Log ({myDonations.length})
+            </h3>
+            <button
+              onClick={() => setRecordDonationOpen(true)}
+              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer"
+            >
+              <Droplet className="h-4 w-4" /> Record Donation
+            </button>
+          </div>
+          {myDonations.length === 0 ? (
+            <div className="p-8 bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 text-center text-xs text-zinc-500">
+              No donations recorded yet.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {myDonations.map(d => (
+                <div key={d.id} className="p-4 bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-between text-xs">
+                  <div>
+                    <span className="font-black text-sm text-zinc-900 dark:text-white block">{d.hospital_name}</span>
+                    <span className="text-zinc-500">{d.city} • {formatDate(d.donation_date)}</span>
+                  </div>
+                  <Badge variant="success">{d.donation_type}</Badge>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

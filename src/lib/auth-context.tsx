@@ -5,7 +5,7 @@
 // Hydration-Safe Reactive Store Engine + Live Supabase Sync
 // ========================================================
 
-import React, { createContext, useContext, useEffect, useCallback, useSyncExternalStore } from 'react';
+import React, { createContext, useContext, useEffect, useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { 
   Profile, 
   DonorProfile, 
@@ -19,7 +19,8 @@ import {
   BloodBankInventory,
   Report, 
   Announcement,
-  BloodGroup
+  BloodGroup,
+  RequestStatus
 } from '@/types/database';
 import { 
   INITIAL_PROFILES, 
@@ -32,6 +33,49 @@ import {
   INITIAL_MESSAGES
 } from '@/lib/storage';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
+
+// ----------------------------------------------------------------
+// UUID & SANITIZATION HELPERS FOR POSTGRESQL / SUPABASE
+// ----------------------------------------------------------------
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isUuid(val?: string | null): val is string {
+  return Boolean(val && UUID_REGEX.test(val));
+}
+
+function generateUuid(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+function nullIfEmpty(val?: string | null): string | null {
+  return val && val.trim() !== '' ? val.trim() : null;
+}
+
+function emptyInventory(bloodBankId: string): BloodBankInventory {
+  return {
+    id: generateUuid(),
+    blood_bank_id: bloodBankId,
+    stock_a_pos: 0,
+    stock_a_neg: 0,
+    stock_b_pos: 0,
+    stock_b_neg: 0,
+    stock_ab_pos: 0,
+    stock_ab_neg: 0,
+    stock_o_pos: 0,
+    stock_o_neg: 0,
+    stock_whole_blood: 0,
+    stock_platelets_sdp: 0,
+    stock_ffp: 0,
+    updated_at: new Date().toISOString()
+  };
+}
 
 // ----------------------------------------------------------------
 // HYDRATION-SAFE PERSISTENT STORE FACTORY
@@ -103,7 +147,7 @@ function createPersistentStore<T>(key: string, initialValue: T) {
   return { getSnapshot, getServerSnapshot, subscribe, setValue };
 }
 
-// Dynamic Store Initializers: Database-first when Supabase configured, demo fixtures only when offline/unconfigured
+// Dynamic Store Initializers: Demo fixtures for local/offline preview, overwritten live when Supabase has data
 const initialProfiles: Profile[] = INITIAL_PROFILES;
 const initialDonors: DonorProfile[] = INITIAL_DONOR_PROFILES;
 const initialRequests: BloodRequest[] = INITIAL_BLOOD_REQUESTS;
@@ -112,7 +156,6 @@ const initialBloodBanks: BloodBank[] = INITIAL_BLOOD_BANKS;
 const initialAnnouncements: Announcement[] = INITIAL_ANNOUNCEMENTS;
 const initialConnections: Connection[] = INITIAL_CONNECTIONS;
 const initialMessages: Message[] = INITIAL_MESSAGES;
-const initialReports: Report[] = [];
 const initialUser: Profile | null = INITIAL_PROFILES[2]; // Ashutosh Sharma (active donor with chats)
 
 // Stores
@@ -130,6 +173,8 @@ const reportsStore = createPersistentStore<Report[]>('reports', []);
 const announcementsStore = createPersistentStore<Announcement[]>('announcements', initialAnnouncements);
 const userStore = createPersistentStore<Profile | null>('user', initialUser);
 
+export type RealtimeStatus = 'connected' | 'polling' | 'offline';
+
 interface AuthContextType {
   user: Profile | null;
   donorProfile: DonorProfile | null;
@@ -146,6 +191,10 @@ interface AuthContextType {
   reports: Report[];
   announcements: Announcement[];
   theme: 'light' | 'dark' | 'system';
+  realtimeStatus: RealtimeStatus;
+  lastSyncedAt: string | null;
+  isSyncing: boolean;
+  refreshData: () => Promise<void>;
 
   // Actions
   login: (email: string, password?: string, role?: string) => Promise<{ success: boolean; error?: string }>;
@@ -190,6 +239,7 @@ interface AuthContextType {
   updateProfile: (data: Partial<Profile> & Partial<DonorProfile>) => void;
   updateBloodBankStock: (bloodBankId: string, inventory: Partial<BloodBankInventory>) => void;
   createBloodRequest: (request: Omit<BloodRequest, 'id' | 'created_at' | 'updated_at' | 'requester_id' | 'units_fulfilled' | 'status' | 'is_verified'>) => BloodRequest;
+  updateBloodRequestStatus: (requestId: string, status: RequestStatus) => void;
   respondToRequest: (requestId: string, note?: string) => boolean;
   sendConnectionRequest: (donorId: string, requestId?: string) => boolean;
   createOrGetConnection: (partnerId: string, requestId?: string) => Connection;
@@ -228,9 +278,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const announcements = useSyncExternalStore(announcementsStore.subscribe, announcementsStore.getSnapshot, announcementsStore.getServerSnapshot);
   const user = useSyncExternalStore(userStore.subscribe, userStore.getSnapshot, userStore.getServerSnapshot);
 
+  const [realtimeStatus, setRealtimeStatus] = useState<RealtimeStatus>(isSupabaseConfigured ? 'polling' : 'offline');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  // Track which tables have ever had real rows from Supabase so live deletions to 0 also sync accurately
+  const dbActiveTablesRef = useRef<Set<string>>(new Set());
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isMountedRef = useRef(true);
+
   // Derived profiles
-  const donorProfile = user ? (donorProfiles.find(d => d.id === user.id) || (user.role === 'donor' || user.id === 'usr-donor-1' ? INITIAL_DONOR_PROFILES[0] : null)) : null;
-  const bloodBankProfile = user ? (bloodBanks.find(b => b.user_id === user.id || (user.role === 'blood_bank' && b.id === 'bb-01')) || (user.role === 'blood_bank' ? INITIAL_BLOOD_BANKS[0] : null)) : null;
+  const donorProfile = user
+    ? (donorProfiles.find(d => d.id === user.id) || (user.role === 'donor' && !isUuid(user.id) ? INITIAL_DONOR_PROFILES[0] : null))
+    : null;
+  const bloodBankProfile = user
+    ? (bloodBanks.find(b => b.user_id === user.id || (user.role === 'blood_bank' && !isUuid(user.id) && b.id === 'bb-01')) || (user.role === 'blood_bank' && !isUuid(user.id) ? INITIAL_BLOOD_BANKS[0] : null))
+    : null;
 
   // Apply dark mode theme class to html element
   const applyTheme = useCallback((targetTheme: 'light' | 'dark' | 'system') => {
@@ -258,88 +321,220 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [theme, applyTheme]);
 
-  // Sync with live Supabase database if credentials exist
-  useEffect(() => {
+  // Full Supabase fetch & relational hydration
+  const fetchSupabaseData = useCallback(async () => {
     if (!isSupabaseConfigured) return;
     const supabase = createClient();
     if (!supabase) return;
 
-    let isMounted = true;
+    if (isMountedRef.current) setIsSyncing(true);
 
-    async function fetchSupabaseData() {
-      try {
-        const [reqsRes, banksRes, campaignsRes, donorsRes, profilesRes, annRes] = await Promise.all([
-          supabase!.from('blood_requests').select('*').order('created_at', { ascending: false }),
-          supabase!.from('blood_banks').select('*, inventory:blood_bank_inventories(*)'),
-          supabase!.from('campaigns').select('*').order('drive_date', { ascending: true }),
-          supabase!.from('donor_profiles').select('*, profile:profiles(*)'),
-          supabase!.from('profiles').select('*'),
-          supabase!.from('announcements').select('*').order('created_at', { ascending: false })
-        ]);
+    try {
+      const [
+        reqsRes,
+        banksRes,
+        campaignsRes,
+        donorsRes,
+        profilesRes,
+        annRes,
+        connsRes,
+        msgsRes,
+        notifsRes,
+        donationsRes,
+        reportsRes,
+      ] = await Promise.all([
+        supabase.from('blood_requests').select('*').order('created_at', { ascending: false }),
+        supabase.from('blood_banks').select('*, inventory:blood_bank_inventories(*)').order('created_at', { ascending: false }),
+        supabase.from('campaigns').select('*').order('drive_date', { ascending: true }),
+        supabase.from('donor_profiles').select('*, profile:profiles(*)').order('created_at', { ascending: false }),
+        supabase.from('profiles').select('*').order('created_at', { ascending: false }),
+        supabase.from('announcements').select('*').order('created_at', { ascending: false }),
+        supabase.from('connections').select('*').order('updated_at', { ascending: false }),
+        supabase.from('messages').select('*').order('created_at', { ascending: true }),
+        supabase.from('notifications').select('*').order('created_at', { ascending: false }),
+        supabase.from('donations').select('*').order('donation_date', { ascending: false }),
+        supabase.from('reports').select('*').order('created_at', { ascending: false }),
+      ]);
 
-        if (isMounted) {
-          if (reqsRes.data) {
-            requestsStore.setValue(reqsRes.data as BloodRequest[]);
-          }
-          if (banksRes.data) {
-            const normalizedBanks: BloodBank[] = (banksRes.data as Array<Record<string, unknown>>).map(b => {
-              const inv = Array.isArray(b.inventory) ? b.inventory[0] : b.inventory;
-              return {
-                ...(b as unknown as BloodBank),
-                inventory: (inv as BloodBankInventory) || {
-                  id: `inv-${b.id}`,
-                  blood_bank_id: b.id as string,
-                  stock_a_pos: 0,
-                  stock_a_neg: 0,
-                  stock_b_pos: 0,
-                  stock_b_neg: 0,
-                  stock_ab_pos: 0,
-                  stock_ab_neg: 0,
-                  stock_o_pos: 0,
-                  stock_o_neg: 0,
-                  stock_whole_blood: 0,
-                  stock_platelets_sdp: 0,
-                  stock_ffp: 0,
-                  updated_at: new Date().toISOString()
-                }
-              };
-            });
-            if (normalizedBanks.length > 0) bloodBanksStore.setValue(normalizedBanks);
-          }
+      if (!isMountedRef.current) return;
 
-          if (reqsRes.data && reqsRes.data.length > 0) requestsStore.setValue(reqsRes.data as BloodRequest[]);
-          if (campaignsRes.data && campaignsRes.data.length > 0) campaignsStore.setValue(campaignsRes.data as Campaign[]);
-          if (donorsRes.data && donorsRes.data.length > 0) donorsStore.setValue(donorsRes.data as DonorProfile[]);
-          if (profilesRes.data && profilesRes.data.length > 0) profilesStore.setValue(profilesRes.data as Profile[]);
-          if (annRes.data && annRes.data.length > 0) announcementsStore.setValue(annRes.data as Announcement[]);
+      const syncedTables = dbActiveTablesRef.current;
 
-          // Check live authenticated session
-          const { data: { session } } = await supabase!.auth.getSession();
-          if (session?.user && isMounted) {
-            const { data: profile } = await supabase!
-              .from('profiles')
-              .select('*')
-              .eq('id', session.user.id)
-              .single();
-            if (profile && isMounted) {
-              userStore.setValue(profile as Profile);
-            }
-          }
+      // Build lookup maps from live profiles/donors when present
+      const liveProfiles = (!profilesRes.error && profilesRes.data && profilesRes.data.length > 0)
+        ? (profilesRes.data as Profile[])
+        : profilesStore.getSnapshot();
+      const profileMap = new Map(liveProfiles.map(p => [p.id, p]));
+
+      const liveDonorsRaw = (!donorsRes.error && donorsRes.data && donorsRes.data.length > 0)
+        ? (donorsRes.data as DonorProfile[])
+        : donorsStore.getSnapshot();
+      const hydratedDonors = liveDonorsRaw.map(d => ({
+        ...d,
+        profile: d.profile || profileMap.get(d.id),
+      }));
+      const donorMap = new Map(hydratedDonors.map(d => [d.id, d]));
+
+      // Sync profiles
+      if (!profilesRes.error && profilesRes.data) {
+        if (profilesRes.data.length > 0 || syncedTables.has('profiles')) {
+          if (profilesRes.data.length > 0) syncedTables.add('profiles');
+          profilesStore.setValue(profilesRes.data as Profile[]);
         }
-      } catch {
-        // Fallback gracefully
       }
+
+      // Sync donor_profiles
+      if (!donorsRes.error && donorsRes.data) {
+        if (donorsRes.data.length > 0 || syncedTables.has('donor_profiles')) {
+          if (donorsRes.data.length > 0) syncedTables.add('donor_profiles');
+          donorsStore.setValue(hydratedDonors);
+        }
+      }
+
+      // Sync blood_requests (always reflect live DB state)
+      if (!reqsRes.error && reqsRes.data) {
+        if (reqsRes.data.length > 0) syncedTables.add('blood_requests');
+        const hydratedReqs = (reqsRes.data as BloodRequest[]).map(r => ({
+          ...r,
+          requester: r.requester || profileMap.get(r.requester_id),
+        }));
+        requestsStore.setValue(hydratedReqs);
+      }
+
+      const requestMap = new Map(requestsStore.getSnapshot().map(r => [r.id, r]));
+
+      // Sync blood_banks & inventories
+      if (!banksRes.error && banksRes.data) {
+        if (banksRes.data.length > 0 || syncedTables.has('blood_banks')) {
+          if (banksRes.data.length > 0) syncedTables.add('blood_banks');
+          const normalizedBanks: BloodBank[] = (banksRes.data as Array<Record<string, unknown>>).map(b => {
+            const inv = Array.isArray(b.inventory) ? b.inventory[0] : b.inventory;
+            return {
+              ...(b as unknown as BloodBank),
+              inventory: (inv as BloodBankInventory) || emptyInventory(b.id as string),
+            };
+          });
+          bloodBanksStore.setValue(normalizedBanks);
+        }
+      }
+
+      // Sync campaigns
+      if (!campaignsRes.error && campaignsRes.data) {
+        if (campaignsRes.data.length > 0 || syncedTables.has('campaigns')) {
+          if (campaignsRes.data.length > 0) syncedTables.add('campaigns');
+          campaignsStore.setValue(campaignsRes.data as Campaign[]);
+        }
+      }
+
+      // Sync announcements
+      if (!annRes.error && annRes.data) {
+        if (annRes.data.length > 0 || syncedTables.has('announcements')) {
+          if (annRes.data.length > 0) syncedTables.add('announcements');
+          announcementsStore.setValue(annRes.data as Announcement[]);
+        }
+      }
+
+      // Sync connections
+      if (!connsRes.error && connsRes.data) {
+        if (connsRes.data.length > 0 || syncedTables.has('connections')) {
+          if (connsRes.data.length > 0) syncedTables.add('connections');
+          const hydratedConns = (connsRes.data as Connection[]).map(c => ({
+            ...c,
+            requester: c.requester || profileMap.get(c.requester_id),
+            donor: c.donor || profileMap.get(c.donor_id),
+            donor_profile: c.donor_profile || donorMap.get(c.donor_id),
+            request: c.request || (c.request_id ? requestMap.get(c.request_id) : undefined),
+          }));
+          connectionsStore.setValue(hydratedConns);
+        }
+      }
+
+      // Sync messages
+      if (!msgsRes.error && msgsRes.data) {
+        if (msgsRes.data.length > 0 || syncedTables.has('messages')) {
+          if (msgsRes.data.length > 0) syncedTables.add('messages');
+          messagesStore.setValue(msgsRes.data as Message[]);
+        }
+      }
+
+      // Sync notifications, donations, reports directly from DB
+      if (!notifsRes.error && notifsRes.data) {
+        notifsStore.setValue(notifsRes.data as Notification[]);
+      }
+      if (!donationsRes.error && donationsRes.data) {
+        donationsStore.setValue(donationsRes.data as DonationRecord[]);
+      }
+      if (!reportsRes.error && reportsRes.data) {
+        const hydratedReports = (reportsRes.data as Report[]).map(r => ({
+          ...r,
+          reporter: r.reporter || profileMap.get(r.reporter_id),
+        }));
+        reportsStore.setValue(hydratedReports);
+      }
+
+      // Sync authenticated Supabase user session
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user && isMountedRef.current) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', session.user.id)
+          .single();
+        if (profile && isMountedRef.current) {
+          userStore.setValue(profile as Profile);
+        }
+      }
+
+      if (isMountedRef.current) {
+        setLastSyncedAt(new Date().toISOString());
+      }
+    } catch (err) {
+      console.warn('[RakhtDaan LiveSync] Sync error:', err);
+    } finally {
+      if (isMountedRef.current) setIsSyncing(false);
+    }
+  }, []);
+
+  // Debounced sync trigger for burst Realtime events
+  const scheduleSync = useCallback(() => {
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(() => {
+      fetchSupabaseData();
+    }, 150);
+  }, [fetchSupabaseData]);
+
+  // Sync with live Supabase database + Realtime + visibility/focus + polling fallback
+  useEffect(() => {
+    isMountedRef.current = true;
+    if (!isSupabaseConfigured) {
+      return;
     }
 
-    fetchSupabaseData();
+    const supabase = createClient();
+    if (!supabase) {
+      return;
+    }
+
+    queueMicrotask(() => {
+      if (isMountedRef.current) {
+        fetchSupabaseData();
+      }
+    });
 
     // Supabase Real-Time Broadcast Channel
     const channel = supabase
       .channel('raktdaan-realtime')
       .on('postgres_changes', { event: '*', schema: 'public' }, () => {
-        fetchSupabaseData();
+        scheduleSync();
       })
-      .subscribe();
+      .subscribe((status) => {
+        if (!isMountedRef.current) return;
+        if (status === 'SUBSCRIBED') {
+          setRealtimeStatus('connected');
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          setRealtimeStatus('polling');
+        }
+      });
 
     // Supabase Auth State Change Listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
@@ -358,6 +553,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               return exists ? prev.map(p => p.id === profile.id ? profile as Profile : p) : [profile as Profile, ...prev];
             });
           }
+          scheduleSync();
         } catch {
           // fallback gracefully
         }
@@ -366,12 +562,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     });
 
+    // Immediate refresh when tab becomes visible or window gains focus
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        fetchSupabaseData();
+      }
+    };
+    const handleFocus = () => {
+      fetchSupabaseData();
+    };
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    // Fallback polling every 10 seconds while visible (guarantees live updates even if Realtime replication is off)
+    const pollInterval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        fetchSupabaseData();
+      }
+    }, 10000);
+
     return () => {
-      isMounted = false;
+      isMountedRef.current = false;
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+      clearInterval(pollInterval);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibility);
       subscription.unsubscribe();
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [fetchSupabaseData, scheduleSync]);
 
   const setTheme = (newTheme: 'light' | 'dark' | 'system') => {
     themeStore.setValue(newTheme);
@@ -414,8 +633,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 const exists = prev.some(p => p.id === profile.id);
                 return exists ? prev.map(p => p.id === profile.id ? profile as Profile : p) : [profile as Profile, ...prev];
               });
+              fetchSupabaseData();
               return { success: true };
             }
+
+            // Ensure a profile row exists if user was created via Auth directly
+            const meta = authData.user.user_metadata || {};
+            const fallbackProfile: Profile = {
+              id: authData.user.id,
+              full_name: (meta.full_name as string) || trimmedEmail.split('@')[0],
+              email: trimmedEmail,
+              phone: (meta.phone as string) || '',
+              role: (meta.role as Profile['role']) || 'user',
+              state: 'Rajasthan',
+              district: 'Jaipur',
+              city: 'Jaipur',
+              created_at: new Date().toISOString(),
+              updated_at: new Date().toISOString()
+            };
+            await supabase.from('profiles').upsert([fallbackProfile]);
+            userStore.setValue(fallbackProfile);
+            fetchSupabaseData();
+            return { success: true };
           }
         } catch (err: unknown) {
           const errMsg = err instanceof Error ? err.message : 'Supabase authentication failed';
@@ -504,7 +743,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     privacyUrgentOptIn?: boolean;
     bio?: string;
   }): Promise<{ success: boolean; error?: string }> => {
-    let newId = `usr-${Date.now()}`;
+    let newId = generateUuid();
     const role: Profile['role'] = data.isBloodBank ? 'blood_bank' : data.isDonor ? 'donor' : 'user';
     const normalizedEmail = data.email.trim().toLowerCase();
 
@@ -539,13 +778,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    const now = new Date().toISOString();
     const newProfile: Profile = {
       id: newId,
       full_name: data.full_name || 'Registered User',
       email: normalizedEmail,
       phone: data.phone || '',
       gender: data.gender || 'Not Specified',
-      date_of_birth: data.date_of_birth || '',
+      date_of_birth: nullIfEmpty(data.date_of_birth) || undefined,
       role: role,
       state: data.state || 'Rajasthan',
       district: data.district || 'Jaipur',
@@ -553,26 +793,57 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       locality: data.locality || '',
       pincode: data.pincode || '',
       avatar_url: `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(data.full_name || 'User')}`,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      created_at: now,
+      updated_at: now
     };
 
     profilesStore.setValue(prev => [newProfile, ...prev]);
 
-    // Upsert into Supabase profiles table
+    // Upsert into Supabase profiles table (null-safe DATE fields)
     if (isSupabaseConfigured) {
       const supabase = createClient();
       if (supabase) {
-        try {
-          await supabase.from('profiles').upsert([newProfile]);
-        } catch {
-          // fallback
+        const { error: profileErr } = await supabase.from('profiles').upsert([{
+          id: newProfile.id,
+          full_name: newProfile.full_name,
+          email: newProfile.email,
+          phone: newProfile.phone || null,
+          gender: newProfile.gender || null,
+          date_of_birth: nullIfEmpty(data.date_of_birth),
+          role: newProfile.role,
+          state: newProfile.state,
+          district: newProfile.district,
+          city: newProfile.city,
+          locality: newProfile.locality || '',
+          pincode: newProfile.pincode || '',
+          avatar_url: newProfile.avatar_url || null,
+          created_at: now,
+          updated_at: now
+        }]);
+        if (profileErr) {
+          console.warn('[RakhtDaan] Profile upsert error:', profileErr.message);
         }
       }
     }
 
     if (data.isBloodBank) {
-      const bankId = `bb-${Date.now()}`;
+      const bankId = generateUuid();
+      const invObj: BloodBankInventory = {
+        id: generateUuid(),
+        blood_bank_id: bankId,
+        stock_a_pos: 0,
+        stock_a_neg: 0,
+        stock_b_pos: 0,
+        stock_b_neg: 0,
+        stock_ab_pos: 0,
+        stock_ab_neg: 0,
+        stock_o_pos: 0,
+        stock_o_neg: 0,
+        stock_whole_blood: 0,
+        stock_platelets_sdp: 0,
+        stock_ffp: 0,
+        updated_at: now
+      };
       const newBank: BloodBank = {
         id: bankId,
         user_id: newId,
@@ -587,49 +858,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email: normalizedEmail,
         opening_hours: data.openingHours || '24x7',
         is_verified: true,
-        created_at: new Date().toISOString(),
-        inventory: {
-          id: `inv-${Date.now()}`,
-          blood_bank_id: bankId,
-          stock_a_pos: 0,
-          stock_a_neg: 0,
-          stock_b_pos: 0,
-          stock_b_neg: 0,
-          stock_ab_pos: 0,
-          stock_ab_neg: 0,
-          stock_o_pos: 0,
-          stock_o_neg: 0,
-          stock_whole_blood: 0,
-          stock_platelets_sdp: 0,
-          stock_ffp: 0,
-          updated_at: new Date().toISOString()
-        }
+        created_at: now,
+        inventory: invObj
       };
       bloodBanksStore.setValue(prev => [newBank, ...prev]);
 
       if (isSupabaseConfigured) {
         const supabase = createClient();
         if (supabase) {
-          try {
-            const { inventory: invObj, ...bankRow } = newBank;
-            await supabase.from('blood_banks').upsert([bankRow]);
-            if (invObj) {
-              await supabase.from('blood_bank_inventories').upsert([invObj]);
-            }
-          } catch {
-            // fallback
-          }
+          const { inventory: _inv, ...bankRow } = newBank;
+          void _inv;
+          const { error: bankErr } = await supabase.from('blood_banks').upsert([bankRow]);
+          if (bankErr) console.warn('[RakhtDaan] Blood bank upsert error:', bankErr.message);
+          const { error: invErr } = await supabase.from('blood_bank_inventories').upsert([invObj]);
+          if (invErr) console.warn('[RakhtDaan] Inventory upsert error:', invErr.message);
         }
       }
     } else if (data.isDonor && data.bloodGroup) {
-      const newDonor: DonorProfile = {
+      const donorRow = {
         id: newId,
         blood_group: data.bloodGroup,
-        availability_status: 'AVAILABLE',
+        availability_status: 'AVAILABLE' as const,
         total_donations: data.totalDonations || 0,
-        last_donation_date: data.lastDonationDate || undefined,
-        verification_status: 'VERIFIED',
-        verification_type: 'COMMUNITY',
+        last_donation_date: nullIfEmpty(data.lastDonationDate) || undefined,
+        verification_status: 'VERIFIED' as const,
+        verification_type: 'COMMUNITY' as const,
         preferred_contact_method: data.preferredContactMethod || 'IN_APP',
         bio: data.bio || 'Voluntary blood donor registered on Raktdaan platform.',
         languages: ['English', 'Hindi'],
@@ -638,9 +891,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         privacy_allow_requests: true,
         privacy_show_public: true,
         privacy_urgent_opt_in: data.privacyUrgentOptIn !== undefined ? data.privacyUrgentOptIn : true,
-        donor_since: new Date().toISOString().split('T')[0],
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
+        donor_since: now.split('T')[0],
+        created_at: now,
+        updated_at: now,
+      };
+      const newDonor: DonorProfile = {
+        ...donorRow,
         profile: newProfile
       };
       donorsStore.setValue(prev => [newDonor, ...prev]);
@@ -648,11 +904,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (isSupabaseConfigured) {
         const supabase = createClient();
         if (supabase) {
-          try {
-            await supabase.from('donor_profiles').upsert([newDonor]);
-          } catch {
-            // fallback
-          }
+          const { error: donorErr } = await supabase.from('donor_profiles').upsert([{
+            ...donorRow,
+            last_donation_date: nullIfEmpty(data.lastDonationDate)
+          }]);
+          if (donorErr) console.warn('[RakhtDaan] Donor upsert error:', donorErr.message);
         }
       }
     }
@@ -680,31 +936,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }): boolean => {
     if (!user) return false;
 
+    const now = new Date().toISOString();
     const updatedUser: Profile = {
       ...user,
       role: 'donor',
       gender: donorData.gender || user.gender,
-      date_of_birth: donorData.dateOfBirth || user.date_of_birth,
+      date_of_birth: nullIfEmpty(donorData.dateOfBirth) || user.date_of_birth,
       city: donorData.city || user.city,
       state: donorData.state || user.state,
       district: donorData.district || user.district,
       locality: donorData.locality || user.locality,
       pincode: donorData.pincode || user.pincode,
-      updated_at: new Date().toISOString()
+      updated_at: now
     };
 
     profilesStore.setValue(prev => prev.map(p => p.id === user.id ? updatedUser : p));
     userStore.setValue(updatedUser);
 
     const existingDonor = donorsStore.getSnapshot().find(d => d.id === user.id);
-    const newOrUpdatedDonor: DonorProfile = {
+    const donorRow = {
       id: user.id,
       blood_group: donorData.bloodGroup,
-      availability_status: 'AVAILABLE',
+      availability_status: 'AVAILABLE' as const,
       total_donations: donorData.totalDonations !== undefined ? donorData.totalDonations : (existingDonor?.total_donations || 0),
-      last_donation_date: donorData.lastDonationDate || existingDonor?.last_donation_date,
-      verification_status: 'VERIFIED',
-      verification_type: 'COMMUNITY',
+      last_donation_date: nullIfEmpty(donorData.lastDonationDate) || existingDonor?.last_donation_date,
+      verification_status: 'VERIFIED' as const,
+      verification_type: 'COMMUNITY' as const,
       preferred_contact_method: donorData.preferredContactMethod || 'PHONE',
       bio: donorData.bio || existingDonor?.bio || 'Voluntary blood donor registered on Raktdaan.',
       languages: ['English', 'Hindi'],
@@ -713,9 +970,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       privacy_allow_requests: true,
       privacy_show_public: true,
       privacy_urgent_opt_in: donorData.privacyUrgentOptIn !== undefined ? donorData.privacyUrgentOptIn : true,
-      donor_since: existingDonor?.donor_since || new Date().toISOString().split('T')[0],
-      created_at: existingDonor?.created_at || new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      donor_since: existingDonor?.donor_since || now.split('T')[0],
+      created_at: existingDonor?.created_at || now,
+      updated_at: now,
+    };
+
+    const newOrUpdatedDonor: DonorProfile = {
+      ...donorRow,
       profile: updatedUser
     };
 
@@ -728,6 +989,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       return [newOrUpdatedDonor, ...prev];
     });
+
+    if (isSupabaseConfigured && isUuid(user.id)) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('profiles').update({
+          role: 'donor',
+          gender: updatedUser.gender || null,
+          date_of_birth: nullIfEmpty(updatedUser.date_of_birth),
+          city: updatedUser.city,
+          state: updatedUser.state,
+          district: updatedUser.district,
+          locality: updatedUser.locality || '',
+          pincode: updatedUser.pincode || '',
+          updated_at: now
+        }).eq('id', user.id).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] registerAsDonor profile error:', error.message);
+        });
+
+        supabase.from('donor_profiles').upsert([{
+          ...donorRow,
+          last_donation_date: nullIfEmpty(donorRow.last_donation_date)
+        }]).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] registerAsDonor donor error:', error.message);
+        });
+      }
+    }
 
     return true;
   };
@@ -744,88 +1031,122 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateDonorAvailability = (status: 'AVAILABLE' | 'UNAVAILABLE' | 'URGENT_ONLY' | 'DO_NOT_CONTACT', untilDate?: string) => {
     if (!user) return;
+    const now = new Date().toISOString();
     donorsStore.setValue(prev => prev.map(d => {
       if (d.id === user.id) {
         return { 
           ...d, 
           availability_status: status, 
           availability_until: untilDate || d.availability_until,
-          updated_at: new Date().toISOString() 
+          updated_at: now 
         };
       }
       return d;
     }));
 
-    if (isSupabaseConfigured) {
+    if (isSupabaseConfigured && isUuid(user.id)) {
       const supabase = createClient();
       if (supabase) {
         supabase.from('donor_profiles').update({
           availability_status: status,
-          availability_until: untilDate || null,
-          updated_at: new Date().toISOString()
-        }).eq('id', user.id).then();
+          availability_until: nullIfEmpty(untilDate),
+          updated_at: now
+        }).eq('id', user.id).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] Availability update error:', error.message);
+        });
       }
     }
   };
 
   const updateProfile = (data: Partial<Profile> & Partial<DonorProfile>) => {
     if (!user) return;
-    const updatedUser = { ...user, ...data, updated_at: new Date().toISOString() };
+    const now = new Date().toISOString();
+    const updatedUser: Profile = {
+      ...user,
+      ...(data.full_name !== undefined ? { full_name: data.full_name } : {}),
+      ...(data.phone !== undefined ? { phone: data.phone } : {}),
+      ...(data.city !== undefined ? { city: data.city } : {}),
+      ...(data.state !== undefined ? { state: data.state } : {}),
+      ...(data.district !== undefined ? { district: data.district } : {}),
+      ...(data.locality !== undefined ? { locality: data.locality } : {}),
+      ...(data.pincode !== undefined ? { pincode: data.pincode } : {}),
+      updated_at: now
+    };
     profilesStore.setValue(prev => prev.map(p => p.id === user.id ? updatedUser : p));
     userStore.setValue(updatedUser);
 
     donorsStore.setValue(prev => prev.map(d => {
       if (d.id === user.id) {
-        return { ...d, ...data, updated_at: new Date().toISOString() } as DonorProfile;
+        return {
+          ...d,
+          ...(data.blood_group !== undefined ? { blood_group: data.blood_group } : {}),
+          ...(data.bio !== undefined ? { bio: data.bio } : {}),
+          ...(data.privacy_show_phone !== undefined ? { privacy_show_phone: data.privacy_show_phone } : {}),
+          ...(data.privacy_show_locality !== undefined ? { privacy_show_locality: data.privacy_show_locality } : {}),
+          ...(data.privacy_allow_requests !== undefined ? { privacy_allow_requests: data.privacy_allow_requests } : {}),
+          ...(data.privacy_show_public !== undefined ? { privacy_show_public: data.privacy_show_public } : {}),
+          ...(data.privacy_urgent_opt_in !== undefined ? { privacy_urgent_opt_in: data.privacy_urgent_opt_in } : {}),
+          profile: updatedUser,
+          updated_at: now
+        };
       }
       return d;
     }));
 
-    if (isSupabaseConfigured) {
+    if (isSupabaseConfigured && isUuid(user.id)) {
       const supabase = createClient();
       if (supabase) {
         supabase.from('profiles').update({
           full_name: updatedUser.full_name,
-          phone: updatedUser.phone,
+          phone: updatedUser.phone || null,
           city: updatedUser.city,
           state: updatedUser.state,
-          locality: updatedUser.locality,
-          updated_at: new Date().toISOString()
-        }).eq('id', user.id).then();
+          district: updatedUser.district,
+          locality: updatedUser.locality || '',
+          pincode: updatedUser.pincode || '',
+          updated_at: now
+        }).eq('id', user.id).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] Profile update error:', error.message);
+        });
+
+        const donorPatch: Record<string, unknown> = {};
+        if (data.privacy_show_phone !== undefined) donorPatch.privacy_show_phone = data.privacy_show_phone;
+        if (data.privacy_show_locality !== undefined) donorPatch.privacy_show_locality = data.privacy_show_locality;
+        if (data.privacy_allow_requests !== undefined) donorPatch.privacy_allow_requests = data.privacy_allow_requests;
+        if (data.privacy_show_public !== undefined) donorPatch.privacy_show_public = data.privacy_show_public;
+        if (data.privacy_urgent_opt_in !== undefined) donorPatch.privacy_urgent_opt_in = data.privacy_urgent_opt_in;
+        if (data.bio !== undefined) donorPatch.bio = data.bio;
+        if (Object.keys(donorPatch).length > 0) {
+          donorPatch.updated_at = now;
+          supabase.from('donor_profiles').update(donorPatch).eq('id', user.id).then(({ error }) => {
+            if (error) console.warn('[RakhtDaan] Donor privacy update error:', error.message);
+          });
+        }
       }
     }
   };
 
   const updateBloodBankStock = (bloodBankId: string, inventoryData: Partial<BloodBankInventory>) => {
+    const now = new Date().toISOString();
     bloodBanksStore.setValue(prev => prev.map(b => {
-      if (b.id === bloodBankId || b.user_id === user?.id) {
-        const existingInv = b.inventory || {
-          id: `inv-${Date.now()}`,
-          blood_bank_id: b.id,
-          stock_a_pos: 0,
-          stock_a_neg: 0,
-          stock_b_pos: 0,
-          stock_b_neg: 0,
-          stock_ab_pos: 0,
-          stock_ab_neg: 0,
-          stock_o_pos: 0,
-          stock_o_neg: 0,
-          stock_whole_blood: 0,
-          stock_platelets_sdp: 0,
-          stock_ffp: 0,
-          updated_at: new Date().toISOString()
-        };
+      if (b.id === bloodBankId || (user && b.user_id === user.id)) {
+        const existingInv = b.inventory;
+        const invId = existingInv && isUuid(existingInv.id) ? existingInv.id : generateUuid();
 
         const updatedInv: BloodBankInventory = {
-          ...existingInv,
+          ...(existingInv || emptyInventory(b.id)),
           ...inventoryData,
-          updated_at: new Date().toISOString()
+          id: invId,
+          blood_bank_id: b.id,
+          updated_at: now
         };
 
-        if (isSupabaseConfigured) {
+        if (isSupabaseConfigured && isUuid(b.id)) {
           const supabase = createClient();
           if (supabase) {
-            supabase.from('blood_bank_inventories').upsert([updatedInv]).then();
+            supabase.from('blood_bank_inventories').upsert([updatedInv], { onConflict: 'blood_bank_id' }).then(({ error }) => {
+              if (error) console.warn('[RakhtDaan] Inventory upsert error:', error.message);
+            });
           }
         }
 
@@ -836,60 +1157,107 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const createBloodRequest = (data: Omit<BloodRequest, 'id' | 'created_at' | 'updated_at' | 'requester_id' | 'units_fulfilled' | 'status' | 'is_verified'>): BloodRequest => {
+    const now = new Date().toISOString();
+    const newId = generateUuid();
+    const requesterId = user?.id || 'usr-donor-2';
+
     const newReq: BloodRequest = {
       ...data,
-      id: `req-${Date.now()}`,
-      requester_id: user?.id || 'usr-donor-2',
+      id: newId,
+      requester_id: requesterId,
       units_fulfilled: 0,
       status: 'OPEN',
       is_verified: true,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      created_at: now,
+      updated_at: now,
       requester: user || INITIAL_PROFILES[1]
     };
 
     requestsStore.setValue(prev => [newReq, ...prev]);
 
-    // If Supabase is connected, write to remote DB asynchronously
-    if (isSupabaseConfigured) {
+    if (isSupabaseConfigured && isUuid(requesterId)) {
       const supabase = createClient();
       if (supabase) {
         supabase.from('blood_requests').insert({
+          id: newReq.id,
+          requester_id: requesterId,
           patient_name: newReq.patient_name,
           blood_group: newReq.blood_group,
           units_required: newReq.units_required,
+          units_fulfilled: 0,
+          required_date: newReq.required_date || now.split('T')[0],
+          required_time: newReq.required_time || '09:00 AM',
           hospital_name: newReq.hospital_name,
+          state: newReq.state || 'Rajasthan',
+          district: newReq.district || newReq.city,
           city: newReq.city,
-          state: newReq.state,
+          locality: newReq.locality || '',
+          pincode: newReq.pincode || '',
           urgency: newReq.urgency,
+          reason_category: newReq.reason_category || 'Medical Emergency',
+          patient_relationship: newReq.patient_relationship || 'Self',
+          additional_info: newReq.additional_info || '',
+          contact_preference: newReq.contact_preference || 'IN_APP',
           status: 'OPEN',
-          expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
-        }).then();
+          is_verified: true,
+          confirmed_accurate: newReq.confirmed_accurate ?? true,
+          expires_at: newReq.expires_at || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+          created_at: now,
+          updated_at: now
+        }).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] createBloodRequest error:', error.message);
+        });
       }
     }
 
     return newReq;
   };
 
+  const updateBloodRequestStatus = (requestId: string, status: RequestStatus) => {
+    const now = new Date().toISOString();
+    requestsStore.setValue(prev => prev.map(r => r.id === requestId ? { ...r, status, updated_at: now } : r));
+
+    if (isSupabaseConfigured && isUuid(requestId)) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('blood_requests').update({ status, updated_at: now }).eq('id', requestId).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] updateBloodRequestStatus error:', error.message);
+        });
+      }
+    }
+  };
+
   const sendConnectionRequest = (donorId: string, requestId?: string): boolean => {
     if (!user) return false;
+    const now = new Date().toISOString();
+    const connId = generateUuid();
     const newConnection: Connection = {
-      id: `conn-${Date.now()}`,
+      id: connId,
       requester_id: user.id,
       donor_id: donorId,
       request_id: requestId,
       status: 'PENDING',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      created_at: now,
+      updated_at: now,
       requester: user,
       donor: profiles.find(p => p.id === donorId)
     };
     connectionsStore.setValue(prev => [newConnection, ...prev]);
 
-    if (isSupabaseConfigured) {
+    if (isSupabaseConfigured && isUuid(user.id) && isUuid(donorId)) {
       const supabase = createClient();
       if (supabase) {
-        supabase.from('connections').insert([newConnection]).then();
+        supabase.from('connections').insert([{
+          id: connId,
+          requester_id: user.id,
+          donor_id: donorId,
+          request_id: isUuid(requestId) ? requestId : null,
+          status: 'PENDING',
+          created_at: now,
+          updated_at: now
+        }]).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] sendConnectionRequest error:', error.message);
+        });
       }
     }
     return true;
@@ -917,18 +1285,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return existing;
     }
 
+    const now = new Date().toISOString();
+    const connId = generateUuid();
     const partnerProfile = profiles.find(p => p.id === partnerId);
     const partnerDonorProfile = donorProfiles.find(d => d.id === partnerId);
     const req = requestId ? bloodRequests.find(r => r.id === requestId) : undefined;
 
     const newConn: Connection = {
-      id: `conn-${Date.now()}`,
+      id: connId,
       requester_id: currentUser.id,
       donor_id: partnerId,
       request_id: requestId,
       status: 'ACCEPTED',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      created_at: now,
+      updated_at: now,
       requester: currentUser,
       donor: partnerProfile,
       donor_profile: partnerDonorProfile,
@@ -941,185 +1311,364 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       ? `Namaste ${partnerProfile?.full_name || 'Donor'}, I am reaching out regarding urgent ${req.blood_group} blood for ${req.patient_name} at ${req.hospital_name}. Are you available?`
       : `Namaste ${partnerProfile?.full_name || 'Donor'}, I found your voluntary blood donor profile on RakhtDaan. Are you available for emergency donation in ${partnerProfile?.city || 'Jaipur'}?`;
 
+    const msgId = generateUuid();
     const initialMsg: Message = {
-      id: `msg-${Date.now()}`,
-      connection_id: newConn.id,
+      id: msgId,
+      connection_id: connId,
       sender_id: currentUser.id,
       content: initialText,
-      is_read: true,
-      created_at: new Date().toISOString()
+      is_read: false,
+      created_at: now
     };
     messagesStore.setValue(prev => [...prev, initialMsg]);
+
+    if (isSupabaseConfigured && isUuid(currentUser.id) && isUuid(partnerId)) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('connections').insert([{
+          id: connId,
+          requester_id: currentUser.id,
+          donor_id: partnerId,
+          request_id: isUuid(requestId) ? requestId : null,
+          status: 'ACCEPTED',
+          created_at: now,
+          updated_at: now
+        }]).then(async ({ error }) => {
+          if (error) {
+            console.warn('[RakhtDaan] createOrGetConnection error:', error.message);
+            return;
+          }
+          const { error: msgErr } = await supabase.from('messages').insert([{
+            id: msgId,
+            connection_id: connId,
+            sender_id: currentUser.id,
+            content: initialText,
+            is_read: false,
+            created_at: now
+          }]);
+          if (msgErr) console.warn('[RakhtDaan] initial message error:', msgErr.message);
+        });
+      }
+    }
 
     return newConn;
   };
 
-  const respondToRequest = (requestId: string): boolean => {
+  const respondToRequest = (requestId: string, note: string = ''): boolean => {
     if (!user) return false;
-    sendConnectionRequest(user.id, requestId);
-    requestsStore.setValue(prev => prev.map(r => r.id === requestId ? { ...r, status: 'RESPONSES_RECEIVED' as const } : r));
+    const req = bloodRequests.find(r => r.id === requestId);
+    const now = new Date().toISOString();
+
+    if (req && req.requester_id !== user.id) {
+      createOrGetConnection(req.requester_id, requestId);
+    } else {
+      sendConnectionRequest(user.id, requestId);
+    }
+
+    requestsStore.setValue(prev => prev.map(r => r.id === requestId ? { ...r, status: 'RESPONSES_RECEIVED' as const, updated_at: now } : r));
+
+    if (isSupabaseConfigured && isUuid(requestId) && isUuid(user.id)) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('blood_requests').update({ status: 'RESPONSES_RECEIVED', updated_at: now }).eq('id', requestId).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] respondToRequest status error:', error.message);
+        });
+        supabase.from('blood_request_responses').upsert([{
+          id: generateUuid(),
+          request_id: requestId,
+          donor_id: user.id,
+          status: 'SENT',
+          note,
+          created_at: now,
+          updated_at: now
+        }], { onConflict: 'request_id,donor_id' }).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] blood_request_responses error:', error.message);
+        });
+      }
+    }
+
     return true;
   };
 
   const acceptConnectionRequest = (connectionId: string): boolean => {
-    connectionsStore.setValue(prev => prev.map(c => c.id === connectionId ? { ...c, status: 'ACCEPTED' as const, updated_at: new Date().toISOString() } : c));
+    const now = new Date().toISOString();
+    connectionsStore.setValue(prev => prev.map(c => c.id === connectionId ? { ...c, status: 'ACCEPTED' as const, updated_at: now } : c));
+
+    if (isSupabaseConfigured && isUuid(connectionId)) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('connections').update({ status: 'ACCEPTED', updated_at: now }).eq('id', connectionId).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] acceptConnectionRequest error:', error.message);
+        });
+      }
+    }
     return true;
   };
 
   const sendMessage = (connectionId: string, content: string) => {
     if (!user || !content.trim()) return;
+    const now = new Date().toISOString();
     const newMsg: Message = {
-      id: `msg-${Date.now()}`,
+      id: generateUuid(),
       connection_id: connectionId,
       sender_id: user.id,
       content: content.trim(),
       is_read: false,
-      created_at: new Date().toISOString()
+      created_at: now
     };
     messagesStore.setValue(prev => [...prev, newMsg]);
 
-    if (isSupabaseConfigured) {
+    if (isSupabaseConfigured && isUuid(connectionId) && isUuid(user.id)) {
       const supabase = createClient();
       if (supabase) {
-        supabase.from('messages').insert([newMsg]).then();
+        supabase.from('messages').insert([newMsg]).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] sendMessage error:', error.message);
+        });
       }
     }
   };
 
   const recordDonation = (hospitalName: string, city: string, donationDate: string, notes: string = '') => {
     if (!user) return;
+    const now = new Date().toISOString();
     const newDonation: DonationRecord = {
-      id: `don-${Date.now()}`,
+      id: generateUuid(),
       donor_id: user.id,
-      donation_date: donationDate,
+      donation_date: donationDate || now.split('T')[0],
       hospital_name: hospitalName,
       city: city,
       donation_type: 'Whole Blood',
       notes,
       verified_by_requester: true,
-      created_at: new Date().toISOString()
+      created_at: now
     };
     donationsStore.setValue(prev => [newDonation, ...prev]);
 
-    if (isSupabaseConfigured) {
+    donorsStore.setValue(prev => prev.map(d => {
+      if (d.id === user.id) {
+        return {
+          ...d,
+          total_donations: (d.total_donations || 0) + 1,
+          last_donation_date: newDonation.donation_date,
+          updated_at: now
+        };
+      }
+      return d;
+    }));
+
+    if (isSupabaseConfigured && isUuid(user.id)) {
       const supabase = createClient();
       if (supabase) {
-        supabase.from('donations').insert([newDonation]).then();
+        supabase.from('donations').insert([{
+          id: newDonation.id,
+          donor_id: newDonation.donor_id,
+          donation_date: newDonation.donation_date,
+          hospital_name: newDonation.hospital_name,
+          city: newDonation.city,
+          donation_type: newDonation.donation_type,
+          notes: newDonation.notes || '',
+          verified_by_requester: true,
+          created_at: now
+        }]).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] recordDonation error:', error.message);
+        });
+
+        const currentDonor = donorsStore.getSnapshot().find(d => d.id === user.id);
+        if (currentDonor) {
+          supabase.from('donor_profiles').update({
+            total_donations: currentDonor.total_donations,
+            last_donation_date: newDonation.donation_date,
+            updated_at: now
+          }).eq('id', user.id).then(({ error }) => {
+            if (error) console.warn('[RakhtDaan] donor total_donations update error:', error.message);
+          });
+        }
       }
     }
   };
 
   const submitReport = (targetType: 'USER' | 'REQUEST' | 'MESSAGE', targetId: string, category: string, description: string) => {
     if (!user) return;
+    const now = new Date().toISOString();
     const newReport: Report = {
-      id: `rep-${Date.now()}`,
+      id: generateUuid(),
       reporter_id: user.id,
       target_type: targetType,
       target_id: targetId,
       category,
       description,
       status: 'OPEN',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      created_at: now,
+      updated_at: now,
       reporter: user
     };
     reportsStore.setValue(prev => [newReport, ...prev]);
 
-    if (isSupabaseConfigured) {
+    if (isSupabaseConfigured && isUuid(user.id) && isUuid(targetId)) {
       const supabase = createClient();
       if (supabase) {
-        supabase.from('reports').insert([newReport]).then();
+        supabase.from('reports').insert([{
+          id: newReport.id,
+          reporter_id: newReport.reporter_id,
+          target_type: newReport.target_type,
+          target_id: newReport.target_id,
+          category: newReport.category,
+          description: newReport.description,
+          status: 'OPEN',
+          created_at: now,
+          updated_at: now
+        }]).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] submitReport error:', error.message);
+        });
       }
     }
   };
 
   const markNotificationRead = (id: string) => {
     notifsStore.setValue(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n));
+    if (isSupabaseConfigured && isUuid(id)) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('notifications').update({ is_read: true }).eq('id', id).then();
+      }
+    }
   };
 
   const markAllNotificationsRead = () => {
     if (!user) return;
     notifsStore.setValue(prev => prev.map(n => n.user_id === user.id ? { ...n, is_read: true } : n));
+    if (isSupabaseConfigured && isUuid(user.id)) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('notifications').update({ is_read: true }).eq('user_id', user.id).then();
+      }
+    }
   };
 
   const verifyDonor = (donorId: string, status: 'VERIFIED' | 'REJECTED') => {
-    donorsStore.setValue(prev => prev.map(d => d.id === donorId ? { ...d, verification_status: status } : d));
+    const now = new Date().toISOString();
+    donorsStore.setValue(prev => prev.map(d => d.id === donorId ? { ...d, verification_status: status, updated_at: now } : d));
+    if (isSupabaseConfigured && isUuid(donorId)) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('donor_profiles').update({ verification_status: status, updated_at: now }).eq('id', donorId).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] verifyDonor error:', error.message);
+        });
+      }
+    }
   };
 
   const suspendUser = (userId: string) => {
-    donorsStore.setValue(prev => prev.map(d => d.id === userId ? { ...d, availability_status: 'DO_NOT_CONTACT' as const } : d));
+    const now = new Date().toISOString();
+    donorsStore.setValue(prev => prev.map(d => d.id === userId ? { ...d, availability_status: 'DO_NOT_CONTACT' as const, updated_at: now } : d));
+    if (isSupabaseConfigured && isUuid(userId)) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('donor_profiles').update({ availability_status: 'DO_NOT_CONTACT', updated_at: now }).eq('id', userId).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] suspendUser error:', error.message);
+        });
+      }
+    }
   };
 
   const resolveReport = (reportId: string, notes: string) => {
-    reportsStore.setValue(prev => prev.map(r => r.id === reportId ? { ...r, status: 'RESOLVED' as const, resolution_notes: notes } : r));
+    const now = new Date().toISOString();
+    reportsStore.setValue(prev => prev.map(r => r.id === reportId ? { ...r, status: 'RESOLVED' as const, resolution_notes: notes, updated_at: now } : r));
+    if (isSupabaseConfigured && isUuid(reportId)) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('reports').update({
+          status: 'RESOLVED',
+          resolution_notes: notes,
+          reviewed_by: isUuid(user?.id) ? user.id : null,
+          updated_at: now
+        }).eq('id', reportId).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] resolveReport error:', error.message);
+        });
+      }
+    }
   };
 
   const createCampaign = (campaignData: Omit<Campaign, 'id' | 'created_at' | 'updated_at'>) => {
+    const now = new Date().toISOString();
+    const campId = generateUuid();
     const newCamp: Campaign = {
       ...campaignData,
-      id: `cmp-${Date.now()}`,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      id: campId,
+      created_at: now,
+      updated_at: now
     };
     campaignsStore.setValue(prev => [newCamp, ...prev]);
 
     if (isSupabaseConfigured) {
       const supabase = createClient();
       if (supabase) {
-        supabase.from('campaigns').insert([newCamp]).then();
+        const { registration_count: _rc, ...campRow } = newCamp;
+        void _rc;
+        supabase.from('campaigns').insert([{
+          ...campRow,
+          created_by: isUuid(campaignData.created_by) ? campaignData.created_by : (isUuid(user?.id) ? user.id : null)
+        }]).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] createCampaign error:', error.message);
+        });
       }
     }
   };
 
   const createBloodBank = (bankData: Omit<BloodBank, 'id' | 'created_at'>) => {
-    const bankId = `bb-${Date.now()}`;
+    const now = new Date().toISOString();
+    const bankId = generateUuid();
+    const invObj: BloodBankInventory = bankData.inventory
+      ? { ...bankData.inventory, id: isUuid(bankData.inventory.id) ? bankData.inventory.id : generateUuid(), blood_bank_id: bankId, updated_at: now }
+      : emptyInventory(bankId);
+
     const newBank: BloodBank = {
       ...bankData,
       id: bankId,
-      created_at: new Date().toISOString(),
-      inventory: bankData.inventory || {
-        id: `inv-${Date.now()}`,
-        blood_bank_id: bankId,
-        stock_a_pos: 0,
-        stock_a_neg: 0,
-        stock_b_pos: 0,
-        stock_b_neg: 0,
-        stock_ab_pos: 0,
-        stock_ab_neg: 0,
-        stock_o_pos: 0,
-        stock_o_neg: 0,
-        stock_whole_blood: 0,
-        stock_platelets_sdp: 0,
-        stock_ffp: 0,
-        updated_at: new Date().toISOString()
-      }
+      created_at: now,
+      inventory: invObj
     };
     bloodBanksStore.setValue(prev => [newBank, ...prev]);
 
     if (isSupabaseConfigured) {
       const supabase = createClient();
       if (supabase) {
-        const { inventory: invObj, ...bankRow } = newBank;
-        supabase.from('blood_banks').insert([bankRow]).then();
-        if (invObj) {
-          supabase.from('blood_bank_inventories').insert([invObj]).then();
-        }
+        const { inventory: _inv, ...bankRow } = newBank;
+        void _inv;
+        supabase.from('blood_banks').insert([{
+          ...bankRow,
+          user_id: isUuid(bankData.user_id) ? bankData.user_id : null
+        }]).then(async ({ error }) => {
+          if (error) {
+            console.warn('[RakhtDaan] createBloodBank error:', error.message);
+            return;
+          }
+          const { error: invErr } = await supabase.from('blood_bank_inventories').insert([invObj]);
+          if (invErr) console.warn('[RakhtDaan] createBloodBank inventory error:', invErr.message);
+        });
       }
     }
   };
 
   const createAnnouncement = (annData: Omit<Announcement, 'id' | 'created_at'>) => {
+    const now = new Date().toISOString();
     const newAnn: Announcement = {
       ...annData,
-      id: `an-${Date.now()}`,
-      created_at: new Date().toISOString()
+      id: generateUuid(),
+      created_at: now
     };
     announcementsStore.setValue(prev => [newAnn, ...prev]);
 
     if (isSupabaseConfigured) {
       const supabase = createClient();
       if (supabase) {
-        supabase.from('announcements').insert([newAnn]).then();
+        supabase.from('announcements').insert([{
+          ...newAnn,
+          end_date: nullIfEmpty(annData.end_date),
+          created_by: isUuid(annData.created_by) ? annData.created_by : (isUuid(user?.id) ? user.id : null)
+        }]).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] createAnnouncement error:', error.message);
+        });
       }
     }
   };
@@ -1141,6 +1690,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       reports,
       announcements,
       theme,
+      realtimeStatus,
+      lastSyncedAt,
+      isSyncing,
+      refreshData: fetchSupabaseData,
 
       login,
       signup,
@@ -1151,6 +1704,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       updateProfile,
       updateBloodBankStock,
       createBloodRequest,
+      updateBloodRequestStatus,
       respondToRequest,
       sendConnectionRequest,
       createOrGetConnection,

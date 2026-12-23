@@ -15,8 +15,8 @@ function MessagesContent() {
 
   const { user, connections, acceptConnectionRequest, switchDemoUser } = useAuth();
   const { t } = useLanguage();
-  const [selectedConnId, setSelectedConnId] = useState<string | null>(null);
-  const [mobileView, setMobileView] = useState<'list' | 'chat'>('list');
+  const [selectedConnId, setSelectedConnId] = useState<string | null>(() => urlConnId);
+  const [mobileView, setMobileView] = useState<'list' | 'chat'>(() => (urlConnId ? 'chat' : 'list'));
 
   // If no user is active, auto-login to Ashutosh Sharma (donor)
   useEffect(() => {
@@ -24,14 +24,6 @@ function MessagesContent() {
       switchDemoUser('usr-donor-1');
     }
   }, [user, switchDemoUser]);
-
-  // If URL has a specific connId, auto-select it
-  useEffect(() => {
-    if (urlConnId) {
-      setSelectedConnId(urlConnId);
-      setMobileView('chat');
-    }
-  }, [urlConnId]);
 
   const activeUserId = user?.id || 'usr-donor-1';
   const myConnections = connections.filter(c => c.requester_id === activeUserId || c.donor_id === activeUserId);

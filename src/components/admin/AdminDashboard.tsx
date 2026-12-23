@@ -27,6 +27,7 @@ export function AdminDashboard() {
     verifyDonor,
     suspendUser,
     resolveReport,
+    updateBloodRequestStatus,
     createAnnouncement,
     createCampaign,
     createBloodBank
@@ -282,6 +283,56 @@ export function AdminDashboard() {
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" /> Approve Verification
                     </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tab Content: Blood Requests */}
+      {activeTab === 'requests' && (
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 space-y-4">
+          <h4 className="text-sm font-extrabold text-zinc-900 dark:text-zinc-100">
+            Live Blood Requests ({bloodRequests.length})
+          </h4>
+          {bloodRequests.length === 0 ? (
+            <p className="text-xs text-zinc-500">No blood requests currently in the system.</p>
+          ) : (
+            <div className="space-y-3">
+              {bloodRequests.map((r) => (
+                <div key={r.id} className="p-4 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded bg-red-600 text-white font-black">{r.blood_group}</span>
+                      <span className="font-extrabold text-sm text-zinc-900 dark:text-zinc-100">{r.patient_name}</span>
+                      <Badge variant={r.urgency === 'CRITICAL' ? 'danger' : r.urgency === 'URGENT' ? 'warning' : 'info'} size="sm">
+                        {r.urgency}
+                      </Badge>
+                    </div>
+                    <p className="text-zinc-500">{r.hospital_name}, {r.city} • {r.units_required} unit(s)</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant={r.status === 'FULFILLED' ? 'success' : r.status === 'CANCELLED' ? 'default' : 'warning'} size="sm">
+                      {r.status}
+                    </Badge>
+                    {r.status !== 'FULFILLED' && (
+                      <button
+                        onClick={() => updateBloodRequestStatus(r.id, 'FULFILLED')}
+                        className="px-2.5 py-1 bg-emerald-600 text-white rounded-lg font-bold cursor-pointer"
+                      >
+                        Fulfill
+                      </button>
+                    )}
+                    {r.status === 'OPEN' && (
+                      <button
+                        onClick={() => updateBloodRequestStatus(r.id, 'CANCELLED')}
+                        className="px-2.5 py-1 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg font-bold cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}

@@ -18,7 +18,8 @@ import {
   Menu,
   X,
   MessageSquare,
-  Users
+  Users,
+  RefreshCw
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
@@ -30,7 +31,7 @@ import { cn } from '@/lib/utils';
 
 export function Navbar() {
   const pathname = usePathname();
-  const { user, donorProfile, logout, notifications } = useAuth();
+  const { user, donorProfile, logout, notifications, realtimeStatus, isSyncing, refreshData } = useAuth();
   const { t } = useLanguage();
   const [notifOpen, setNotifOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -108,6 +109,37 @@ export function Navbar() {
               <span className="sm:hidden font-black">24x7 Emergency:</span>
             </div>
             <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => refreshData()}
+                title={
+                  realtimeStatus === 'connected'
+                    ? 'Supabase Realtime Live Connected (Click to refresh)'
+                    : realtimeStatus === 'polling'
+                      ? 'Auto-syncing live every 10s (Click to refresh)'
+                      : 'Local Demo Mode'
+                }
+                className="px-1.5 sm:px-2 py-0.5 rounded-md bg-black/20 hover:bg-black/30 text-white font-black text-[9px] sm:text-[10px] flex items-center gap-1 transition-colors cursor-pointer"
+              >
+                <span
+                  className={cn(
+                    'h-1.5 w-1.5 rounded-full',
+                    realtimeStatus === 'connected'
+                      ? 'bg-emerald-400 animate-pulse'
+                      : realtimeStatus === 'polling'
+                        ? 'bg-amber-300 animate-pulse'
+                        : 'bg-zinc-300'
+                  )}
+                />
+                <span>
+                  {realtimeStatus === 'connected'
+                    ? 'LIVE'
+                    : realtimeStatus === 'polling'
+                      ? 'SYNC'
+                      : 'DEMO'}
+                </span>
+                {isSyncing && <RefreshCw className="h-2.5 w-2.5 animate-spin" />}
+              </button>
               <a 
                 href="tel:108" 
                 className="px-1.5 sm:px-2 py-0.5 rounded-md bg-white/20 hover:bg-white text-white hover:text-red-700 font-black text-[9px] sm:text-xs flex items-center gap-1 transition-colors"

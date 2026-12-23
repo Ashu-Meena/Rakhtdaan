@@ -296,57 +296,172 @@ CREATE INDEX IF NOT EXISTS idx_blood_requests_location ON public.blood_requests(
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.donor_profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.blood_requests ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.blood_request_responses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.blood_banks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.blood_bank_inventories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.campaigns ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.announcements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.donations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.connections ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.reports ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.blocks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.badges ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_badges ENABLE ROW LEVEL SECURITY;
 
 -- Profiles Policies
+DROP POLICY IF EXISTS "Public profiles are viewable by everyone" ON public.profiles;
+DROP POLICY IF EXISTS "Allow insert on profiles" ON public.profiles;
+DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
 CREATE POLICY "Public profiles are viewable by everyone" ON public.profiles FOR SELECT USING (true);
 CREATE POLICY "Allow insert on profiles" ON public.profiles FOR INSERT WITH CHECK (true);
 CREATE POLICY "Users can update own profile" ON public.profiles FOR UPDATE USING (true);
 
 -- Donor Profiles Policies
+DROP POLICY IF EXISTS "Donor profiles viewable by everyone" ON public.donor_profiles;
+DROP POLICY IF EXISTS "Allow insert on donor_profiles" ON public.donor_profiles;
+DROP POLICY IF EXISTS "Allow update on donor_profiles" ON public.donor_profiles;
 CREATE POLICY "Donor profiles viewable by everyone" ON public.donor_profiles FOR SELECT USING (true);
 CREATE POLICY "Allow insert on donor_profiles" ON public.donor_profiles FOR INSERT WITH CHECK (true);
 CREATE POLICY "Allow update on donor_profiles" ON public.donor_profiles FOR UPDATE USING (true);
 
 -- Blood Requests Policies
+DROP POLICY IF EXISTS "Blood requests viewable by all" ON public.blood_requests;
+DROP POLICY IF EXISTS "Allow insert on blood_requests" ON public.blood_requests;
+DROP POLICY IF EXISTS "Allow update on blood_requests" ON public.blood_requests;
+DROP POLICY IF EXISTS "Allow delete on blood_requests" ON public.blood_requests;
 CREATE POLICY "Blood requests viewable by all" ON public.blood_requests FOR SELECT USING (true);
 CREATE POLICY "Allow insert on blood_requests" ON public.blood_requests FOR INSERT WITH CHECK (true);
 CREATE POLICY "Allow update on blood_requests" ON public.blood_requests FOR UPDATE USING (true);
+CREATE POLICY "Allow delete on blood_requests" ON public.blood_requests FOR DELETE USING (true);
+
+-- Blood Request Responses Policies
+DROP POLICY IF EXISTS "Blood request responses viewable by all" ON public.blood_request_responses;
+DROP POLICY IF EXISTS "Allow insert on blood_request_responses" ON public.blood_request_responses;
+DROP POLICY IF EXISTS "Allow update on blood_request_responses" ON public.blood_request_responses;
+CREATE POLICY "Blood request responses viewable by all" ON public.blood_request_responses FOR SELECT USING (true);
+CREATE POLICY "Allow insert on blood_request_responses" ON public.blood_request_responses FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow update on blood_request_responses" ON public.blood_request_responses FOR UPDATE USING (true);
 
 -- Blood Banks Policies
+DROP POLICY IF EXISTS "Blood banks viewable by all" ON public.blood_banks;
+DROP POLICY IF EXISTS "Allow insert on blood_banks" ON public.blood_banks;
+DROP POLICY IF EXISTS "Blood bank update directory" ON public.blood_banks;
 CREATE POLICY "Blood banks viewable by all" ON public.blood_banks FOR SELECT USING (true);
 CREATE POLICY "Allow insert on blood_banks" ON public.blood_banks FOR INSERT WITH CHECK (true);
 CREATE POLICY "Blood bank update directory" ON public.blood_banks FOR UPDATE USING (true);
 
 -- Blood Bank Inventories Policies
+DROP POLICY IF EXISTS "Blood bank inventories viewable by all" ON public.blood_bank_inventories;
+DROP POLICY IF EXISTS "Allow insert on blood_bank_inventories" ON public.blood_bank_inventories;
+DROP POLICY IF EXISTS "Blood bank update inventory" ON public.blood_bank_inventories;
 CREATE POLICY "Blood bank inventories viewable by all" ON public.blood_bank_inventories FOR SELECT USING (true);
 CREATE POLICY "Allow insert on blood_bank_inventories" ON public.blood_bank_inventories FOR INSERT WITH CHECK (true);
 CREATE POLICY "Blood bank update inventory" ON public.blood_bank_inventories FOR UPDATE USING (true);
 
 -- Campaigns Policies
+DROP POLICY IF EXISTS "Campaigns viewable by all" ON public.campaigns;
+DROP POLICY IF EXISTS "Allow insert on campaigns" ON public.campaigns;
+DROP POLICY IF EXISTS "Allow update on campaigns" ON public.campaigns;
 CREATE POLICY "Campaigns viewable by all" ON public.campaigns FOR SELECT USING (true);
 CREATE POLICY "Allow insert on campaigns" ON public.campaigns FOR INSERT WITH CHECK (true);
 CREATE POLICY "Allow update on campaigns" ON public.campaigns FOR UPDATE USING (true);
 
 -- Announcements Policies
+DROP POLICY IF EXISTS "Announcements viewable by all" ON public.announcements;
+DROP POLICY IF EXISTS "Allow insert on announcements" ON public.announcements;
+DROP POLICY IF EXISTS "Allow update on announcements" ON public.announcements;
 CREATE POLICY "Announcements viewable by all" ON public.announcements FOR SELECT USING (true);
 CREATE POLICY "Allow insert on announcements" ON public.announcements FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow update on announcements" ON public.announcements FOR UPDATE USING (true);
 
 -- Messages Policies
+DROP POLICY IF EXISTS "Messages viewable by participants" ON public.messages;
+DROP POLICY IF EXISTS "Allow insert on messages" ON public.messages;
+DROP POLICY IF EXISTS "Allow update on messages" ON public.messages;
 CREATE POLICY "Messages viewable by participants" ON public.messages FOR SELECT USING (true);
 CREATE POLICY "Allow insert on messages" ON public.messages FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow update on messages" ON public.messages FOR UPDATE USING (true);
+
+-- Notifications Policies
+DROP POLICY IF EXISTS "Notifications viewable by all" ON public.notifications;
+DROP POLICY IF EXISTS "Allow insert on notifications" ON public.notifications;
+DROP POLICY IF EXISTS "Allow update on notifications" ON public.notifications;
+CREATE POLICY "Notifications viewable by all" ON public.notifications FOR SELECT USING (true);
+CREATE POLICY "Allow insert on notifications" ON public.notifications FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow update on notifications" ON public.notifications FOR UPDATE USING (true);
 
 -- Donations Policies
+DROP POLICY IF EXISTS "Donations viewable by all" ON public.donations;
+DROP POLICY IF EXISTS "Allow insert on donations" ON public.donations;
 CREATE POLICY "Donations viewable by all" ON public.donations FOR SELECT USING (true);
 CREATE POLICY "Allow insert on donations" ON public.donations FOR INSERT WITH CHECK (true);
 
 -- Connections Policies
+DROP POLICY IF EXISTS "Connections viewable by all" ON public.connections;
+DROP POLICY IF EXISTS "Allow insert on connections" ON public.connections;
+DROP POLICY IF EXISTS "Allow update on connections" ON public.connections;
 CREATE POLICY "Connections viewable by all" ON public.connections FOR SELECT USING (true);
 CREATE POLICY "Allow insert on connections" ON public.connections FOR INSERT WITH CHECK (true);
 CREATE POLICY "Allow update on connections" ON public.connections FOR UPDATE USING (true);
+
+-- Reports Policies
+DROP POLICY IF EXISTS "Reports viewable by all" ON public.reports;
+DROP POLICY IF EXISTS "Allow insert on reports" ON public.reports;
+DROP POLICY IF EXISTS "Allow update on reports" ON public.reports;
+CREATE POLICY "Reports viewable by all" ON public.reports FOR SELECT USING (true);
+CREATE POLICY "Allow insert on reports" ON public.reports FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow update on reports" ON public.reports FOR UPDATE USING (true);
+
+-- Blocks Policies
+DROP POLICY IF EXISTS "Blocks viewable by all" ON public.blocks;
+DROP POLICY IF EXISTS "Allow insert on blocks" ON public.blocks;
+DROP POLICY IF EXISTS "Allow delete on blocks" ON public.blocks;
+CREATE POLICY "Blocks viewable by all" ON public.blocks FOR SELECT USING (true);
+CREATE POLICY "Allow insert on blocks" ON public.blocks FOR INSERT WITH CHECK (true);
+CREATE POLICY "Allow delete on blocks" ON public.blocks FOR DELETE USING (true);
+
+-- Badges Policies
+DROP POLICY IF EXISTS "Badges viewable by all" ON public.badges;
+DROP POLICY IF EXISTS "User badges viewable by all" ON public.user_badges;
+DROP POLICY IF EXISTS "Allow insert on user_badges" ON public.user_badges;
+CREATE POLICY "Badges viewable by all" ON public.badges FOR SELECT USING (true);
+CREATE POLICY "User badges viewable by all" ON public.user_badges FOR SELECT USING (true);
+CREATE POLICY "Allow insert on user_badges" ON public.user_badges FOR INSERT WITH CHECK (true);
+
+-- --------------------------------------------------------
+-- SUPABASE REALTIME PUBLICATION SETUP (LIVE DATA SYNC)
+-- --------------------------------------------------------
+DO $$
+DECLARE
+  tbl TEXT;
+  live_tables TEXT[] := ARRAY[
+    'profiles',
+    'donor_profiles',
+    'blood_requests',
+    'blood_request_responses',
+    'connections',
+    'messages',
+    'notifications',
+    'donations',
+    'campaigns',
+    'blood_banks',
+    'blood_bank_inventories',
+    'reports',
+    'announcements'
+  ];
+BEGIN
+  FOREACH tbl IN ARRAY live_tables LOOP
+    EXECUTE format('ALTER TABLE public.%I REPLICA IDENTITY FULL', tbl);
+    IF NOT EXISTS (
+      SELECT 1
+      FROM pg_publication_tables
+      WHERE pubname = 'supabase_realtime'
+        AND schemaname = 'public'
+        AND tablename = tbl
+    ) THEN
+      EXECUTE format('ALTER PUBLICATION supabase_realtime ADD TABLE public.%I', tbl);
+    END IF;
+  END LOOP;
+END $$;

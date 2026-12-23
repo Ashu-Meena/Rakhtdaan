@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Send, ShieldAlert, CheckCircle2, ArrowLeft } from 'lucide-react';
 import { Connection } from '@/types/database';
 import { useAuth } from '@/lib/auth-context';
@@ -28,6 +28,11 @@ export function ChatWindow({
   const partnerDonorProfile = connection.donor_profile;
 
   const connMessages = messages.filter(m => m.connection_id === connection.id);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [connMessages.length, connection.id]);
 
   const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,6 +130,7 @@ export function ChatWindow({
             );
           })
         )}
+        <div ref={messagesEndRef} />
       </div>
 
       {/* Input Box */}

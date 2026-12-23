@@ -21,6 +21,15 @@ INSERT INTO public.blood_banks (id, name, category, state, district, city, addre
 ('bb000000-0000-0000-0000-000000000005', 'Narayana Health City Blood Center', 'Private Hospital', 'Karnataka', 'Bengaluru', 'Bengaluru', '258/A, Hosur Road, Bommasandra, Bengaluru', '+91 80 7122 2222', 'bloodbank.blr@narayanahealth.org', 'https://narayanahealth.org', '24x7', true)
 ON CONFLICT (id) DO NOTHING;
 
+-- Insert Initial Blood Bank Inventories
+INSERT INTO public.blood_bank_inventories (id, blood_bank_id, stock_a_pos, stock_a_neg, stock_b_pos, stock_b_neg, stock_ab_pos, stock_ab_neg, stock_o_pos, stock_o_neg, stock_whole_blood, stock_platelets_sdp, stock_ffp) VALUES
+('11000000-0000-0000-0000-000000000001', 'bb000000-0000-0000-0000-000000000001', 18, 4, 22, 3, 8, 1, 31, 6, 12, 9, 14),
+('11000000-0000-0000-0000-000000000002', 'bb000000-0000-0000-0000-000000000002', 27, 3, 34, 2, 11, 0, 45, 5, 20, 15, 22),
+('11000000-0000-0000-0000-000000000003', 'bb000000-0000-0000-0000-000000000003', 14, 2, 19, 1, 6, 0, 24, 2, 8, 11, 9),
+('11000000-0000-0000-0000-000000000004', 'bb000000-0000-0000-0000-000000000004', 10, 1, 15, 2, 4, 0, 18, 3, 6, 7, 5),
+('11000000-0000-0000-0000-000000000005', 'bb000000-0000-0000-0000-000000000005', 12, 2, 17, 1, 5, 1, 20, 4, 9, 8, 10)
+ON CONFLICT (blood_bank_id) DO NOTHING;
+
 -- Insert Announcements
 INSERT INTO public.announcements (id, title, message, priority, target_audience, start_date, end_date, is_active) VALUES
 ('an000000-0000-0000-0000-000000000001', 'Urgent Need for O-Negative & AB-Negative Donors in Jaipur', 'Hospitals in Jaipur report a temporary deficit of O-Negative and AB-Negative blood units. Verified donors are requested to check nearby active requests.', 'URGENT', 'DONORS', CURRENT_DATE, CURRENT_DATE + INTERVAL '14 days', true),
