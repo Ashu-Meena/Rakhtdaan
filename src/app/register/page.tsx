@@ -21,12 +21,14 @@ import {
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
 import { BloodGroup, BLOOD_GROUPS, POPULAR_CITIES, LOCATION_DATA } from '@/lib/constants';
+import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
 
 function RegisterContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { signup } = useAuth();
+  const { signup, loginWithGoogle } = useAuth();
   const { t } = useLanguage();
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const initialTab = searchParams.get('type') === 'blood_bank' ? 'blood_bank' : 'donor';
   const [accountType, setAccountType] = useState<'donor' | 'blood_bank'>(initialTab);
@@ -72,6 +74,7 @@ function RegisterContent() {
 
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [verificationSent, setVerificationSent] = useState(false);
 
   // Calculate age from DOB
   const donorAge = useMemo(() => {
@@ -151,7 +154,11 @@ function RegisterContent() {
     setLoading(false);
 
     if (res.success) {
-      router.push('/dashboard');
+      if (res.needsEmailVerification) {
+        setVerificationSent(true);
+      } else {
+        router.push('/dashboard');
+      }
     } else {
       setAuthError(res.error || 'Failed to complete registration. Please try again.');
     }
@@ -203,6 +210,44 @@ function RegisterContent() {
             <span>Blood Bank / Hospital</span>
           </button>
         </div>
+
+        {/* Google Quick Signup */}
+        <div className="space-y-3">
+          <GoogleSignInButton
+            onClick={async () => {
+              setAuthError('');
+              setGoogleLoading(true);
+              const res = await loginWithGoogle('/dashboard');
+              if (!res.success) {
+                setGoogleLoading(false);
+                setAuthError(res.error || 'Unable to start Google sign-in.');
+              }
+            }}
+            loading={googleLoading}
+            label="Sign up with Google"
+          />
+          <div className="relative flex items-center justify-center">
+            <span className="h-px w-full bg-zinc-200 dark:bg-zinc-800" />
+            <span className="px-3 text-[10px] font-black uppercase tracking-wider text-zinc-400 bg-white dark:bg-zinc-900 shrink-0">
+              or complete full registration below
+            </span>
+            <span className="h-px w-full bg-zinc-200 dark:bg-zinc-800" />
+          </div>
+        </div>
+
+        {/* Email Verification Success Banner */}
+        {verificationSent && (
+          <div className="p-4 bg-emerald-50 dark:bg-emerald-950/50 border-2 border-emerald-500 rounded-2xl flex items-start gap-3 text-emerald-800 dark:text-emerald-200 text-xs">
+            <CheckCircle2 className="h-5 w-5 shrink-0 mt-0.5 text-emerald-600" />
+            <div className="space-y-1">
+              <span className="font-black block text-sm">Check Your Email to Confirm Account</span>
+              <p className="font-medium">
+                We sent a verification link to <strong>{email}</strong>. Click the link in your inbox, then log in from the{' '}
+                <Link href="/login" className="underline font-black">Login page</Link>.
+              </p>
+            </div>
+          </div>
+        )}
 
         {/* Auth Error Banner */}
         {authError && (

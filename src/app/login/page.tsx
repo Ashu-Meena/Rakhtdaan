@@ -6,23 +6,37 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Droplet, LogIn, Mail, Lock, Eye, EyeOff, AlertCircle, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
+import { isSupabaseConfigured } from '@/lib/supabase/client';
+import { GoogleSignInButton } from '@/components/ui/GoogleSignInButton';
 
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const rolePreset = searchParams.get('role');
   const redirectTo = searchParams.get('redirect') || '';
+  const urlError = searchParams.get('error') || '';
 
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const { t } = useLanguage();
 
   const [email, setEmail] = useState(
-    rolePreset === 'admin' ? 'admin@raktdaan.org' : 'ashu.sharma@example.com'
+    isSupabaseConfigured ? '' : (rolePreset === 'admin' ? 'admin@raktdaan.org' : 'ashu.sharma@example.com')
   );
-  const [password, setPassword] = useState('Raktdaan123!');
+  const [password, setPassword] = useState(isSupabaseConfigured ? '' : 'Raktdaan123!');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [authError, setAuthError] = useState('');
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [authError, setAuthError] = useState(urlError);
+
+  const handleGoogleLogin = async () => {
+    setAuthError('');
+    setGoogleLoading(true);
+    const res = await loginWithGoogle(redirectTo || '/dashboard');
+    if (!res.success) {
+      setGoogleLoading(false);
+      setAuthError(res.error || 'Unable to start Google sign-in.');
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -119,6 +133,22 @@ function LoginContent() {
             >
               <span className="text-base group-hover:scale-110 transition-transform">🛡️</span> {t('adminLoginBtn') || 'Admin'}
             </button>
+          </div>
+        </div>
+
+        {/* Google OAuth Sign In */}
+        <div className="space-y-3">
+          <GoogleSignInButton
+            onClick={handleGoogleLogin}
+            loading={googleLoading}
+            label="Continue with Google"
+          />
+          <div className="relative flex items-center justify-center">
+            <span className="h-px w-full bg-zinc-200 dark:bg-zinc-800" />
+            <span className="px-3 text-[10px] font-black uppercase tracking-wider text-zinc-400 bg-white dark:bg-zinc-900 shrink-0">
+              or sign in with email
+            </span>
+            <span className="h-px w-full bg-zinc-200 dark:bg-zinc-800" />
           </div>
         </div>
 

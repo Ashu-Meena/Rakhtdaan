@@ -77,6 +77,67 @@ function emptyInventory(bloodBankId: string): BloodBankInventory {
   };
 }
 
+async function ensureProfileForAuthUser(
+  supabase: NonNullable<ReturnType<typeof createClient>>,
+  authUser: { id: string; email?: string; user_metadata?: Record<string, unknown> }
+): Promise<Profile | null> {
+  const { data: existingProfile } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', authUser.id)
+    .maybeSingle();
+
+  if (existingProfile) {
+    return existingProfile as Profile;
+  }
+
+  const meta = authUser.user_metadata || {};
+  const email = (authUser.email || '').toLowerCase();
+  const fullName =
+    (meta.full_name as string) ||
+    (meta.name as string) ||
+    (email ? email.split('@')[0] : 'RakhtDaan User');
+  const avatarUrl =
+    (meta.avatar_url as string) ||
+    (meta.picture as string) ||
+    undefined;
+  const now = new Date().toISOString();
+
+  const newProfile: Profile = {
+    id: authUser.id,
+    full_name: fullName,
+    email,
+    phone: (meta.phone as string) || '',
+    role: (meta.role as Profile['role']) || 'user',
+    state: 'Rajasthan',
+    district: 'Jaipur',
+    city: 'Jaipur',
+    avatar_url: avatarUrl,
+    created_at: now,
+    updated_at: now,
+  };
+
+  const { error } = await supabase.from('profiles').upsert([{
+    id: newProfile.id,
+    full_name: newProfile.full_name,
+    email: newProfile.email,
+    phone: newProfile.phone || null,
+    role: newProfile.role,
+    state: newProfile.state,
+    district: newProfile.district,
+    city: newProfile.city,
+    avatar_url: avatarUrl || null,
+    created_at: now,
+    updated_at: now,
+  }]);
+
+  if (error) {
+    console.warn('[RakhtDaan] Auto-profile upsert error:', error.message);
+  }
+
+  return newProfile;
+}
+
 // ----------------------------------------------------------------
 // HYDRATION-SAFE PERSISTENT STORE FACTORY
 // ----------------------------------------------------------------
@@ -198,6 +259,7 @@ interface AuthContextType {
 
   // Actions
   login: (email: string, password?: string, role?: string) => Promise<{ success: boolean; error?: string }>;
+  loginWithGoogle: (redirectTo?: string) => Promise<{ success: boolean; error?: string }>;
   signup: (data: Partial<Profile> & { 
     email: string;
     password?: string;
@@ -215,7 +277,7 @@ interface AuthContextType {
     privacyShowLocality?: boolean;
     privacyUrgentOptIn?: boolean;
     bio?: string;
-  }) => Promise<{ success: boolean; error?: string }>;
+  }) => Promise<{ success: boolean; error?: string; needsEmailVerification?: boolean }>;
   registerAsDonor: (data: {
     bloodGroup: BloodGroup;
     gender?: string;
@@ -475,13 +537,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // Sync authenticated Supabase user session
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user && isMountedRef.current) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', session.user.id)
-          .single();
-        if (profile && isMountedRef.current) {
-          userStore.setValue(profile as Profile);
+        const syncedProfile = await ensureProfileForAuthUser(supabase, session.user);
+        if (syncedProfile && isMountedRef.current) {
+          userStore.setValue(syncedProfile);
         }
       }
 
@@ -540,17 +598,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (session?.user) {
         try {
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('*')
-            .eq('id', session.user.id)
-            .single();
-
+          const profile = await ensureProfileForAuthUser(supabase, session.user);
           if (profile) {
-            userStore.setValue(profile as Profile);
+            userStore.setValue(profile);
             profilesStore.setValue(prev => {
               const exists = prev.some(p => p.id === profile.id);
-              return exists ? prev.map(p => p.id === profile.id ? profile as Profile : p) : [profile as Profile, ...prev];
+              return exists ? prev.map(p => p.id === profile.id ? profile : p) : [profile, ...prev];
             });
           }
           scheduleSync();
@@ -615,6 +668,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               return { 
                 success: false, 
                 error: 'Email confirmation required. Please check your email inbox for the Supabase verification link, or disable "Confirm email" in your Supabase Dashboard.' 
+              };
+            }
+            const demoEmails = new Set([
+              'ashu.sharma@example.com',
+              'admin@raktdaan.org',
+              'rotarybloodjaipur@example.org',
+              'coordinator@cityhospital.example.org'
+            ]);
+            if (authError.message.toLowerCase().includes('invalid login credentials')) {
+              if (demoEmails.has(trimmedEmail)) {
+                return {
+                  success: false,
+                  error: 'This is a demo preview email and is not registered in Supabase. Use the 1-Click Quick Demo Login buttons above for demo mode, or register your own email below.'
+                };
+              }
+              return {
+                success: false,
+                error: 'Invalid email or password. Please double-check your credentials or register a new account.'
               };
             }
             return { success: false, error: authError.message };
@@ -725,6 +796,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { success: false, error: 'User account not found. Please register or check credentials.' };
   };
 
+  const loginWithGoogle = async (redirectTo?: string): Promise<{ success: boolean; error?: string }> => {
+    if (!isSupabaseConfigured) {
+      return {
+        success: false,
+        error: 'Supabase is not configured in this environment. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to use Google Login.'
+      };
+    }
+
+    const supabase = createClient();
+    if (!supabase) {
+      return { success: false, error: 'Unable to initialize Supabase client.' };
+    }
+
+    try {
+      const safeNext = redirectTo && redirectTo.startsWith('/') && !redirectTo.startsWith('//')
+        ? redirectTo
+        : '/dashboard';
+      const callbackUrl = `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`;
+
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: callbackUrl,
+          queryParams: {
+            access_type: 'offline',
+            prompt: 'select_account',
+          },
+        },
+      });
+
+      if (error) {
+        return { success: false, error: error.message };
+      }
+
+      return { success: true };
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : 'Google authentication failed.';
+      return { success: false, error: errMsg };
+    }
+  };
+
   const signup = async (data: Partial<Profile> & { 
     email: string;
     password?: string;
@@ -742,8 +854,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     privacyShowLocality?: boolean;
     privacyUrgentOptIn?: boolean;
     bio?: string;
-  }): Promise<{ success: boolean; error?: string }> => {
+  }): Promise<{ success: boolean; error?: string; needsEmailVerification?: boolean }> => {
     let newId = generateUuid();
+    let needsEmailVerification = false;
     const role: Profile['role'] = data.isBloodBank ? 'blood_bank' : data.isDonor ? 'donor' : 'user';
     const normalizedEmail = data.email.trim().toLowerCase();
 
@@ -770,6 +883,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
           if (authData?.user) {
             newId = authData.user.id;
+            if (!authData.session) {
+              needsEmailVerification = true;
+            }
           }
         } catch (err: unknown) {
           const errMsg = err instanceof Error ? err.message : 'Failed to register with Supabase';
@@ -913,8 +1029,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    userStore.setValue(newProfile);
-    return { success: true };
+    if (!needsEmailVerification) {
+      userStore.setValue(newProfile);
+    }
+    return { success: true, needsEmailVerification };
   };
 
   const registerAsDonor = (donorData: {
@@ -1696,6 +1814,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       refreshData: fetchSupabaseData,
 
       login,
+      loginWithGoogle,
       signup,
       registerAsDonor,
       logout,

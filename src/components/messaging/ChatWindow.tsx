@@ -28,10 +28,13 @@ export function ChatWindow({
   const partnerDonorProfile = connection.donor_profile;
 
   const connMessages = messages.filter(m => m.connection_id === connection.id);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const messageListRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = messageListRef.current;
+    if (el) {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    }
   }, [connMessages.length, connection.id]);
 
   const handleSend = (e: React.FormEvent) => {
@@ -103,7 +106,10 @@ export function ChatWindow({
       </div>
 
       {/* Message Thread */}
-      <div className="flex-1 p-3 sm:p-4 overflow-y-auto space-y-2.5 sm:space-y-3 overscroll-contain">
+      <div
+        ref={messageListRef}
+        className="flex-1 p-3 sm:p-4 overflow-y-auto space-y-2.5 sm:space-y-3 overscroll-contain"
+      >
         {connMessages.length === 0 ? (
           <div className="text-center py-12 text-xs text-zinc-400">
             Connection established. Say hello to arrange donation logistics!
@@ -130,7 +136,6 @@ export function ChatWindow({
             );
           })
         )}
-        <div ref={messagesEndRef} />
       </div>
 
       {/* Input Box */}
