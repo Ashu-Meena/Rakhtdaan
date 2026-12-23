@@ -14,9 +14,13 @@ import { Tabs } from '@/components/ui/Tabs';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { formatDate } from '@/lib/utils';
+import { UserRole } from '@/types/database';
+
+const ALL_ROLES: UserRole[] = ['user', 'donor', 'blood_bank', 'moderator', 'admin', 'super_admin'];
 
 export function AdminDashboard() {
   const { 
+    user,
     allProfiles, 
     donorProfiles, 
     bloodRequests, 
@@ -28,6 +32,7 @@ export function AdminDashboard() {
     verifyBloodBank,
     suspendUser,
     resolveReport,
+    updateUserRole,
     updateBloodRequestStatus,
     verifyBloodRequest,
     createAnnouncement,
@@ -62,6 +67,9 @@ export function AdminDashboard() {
   const [bbPhone, setBbPhone] = useState('');
   const [bbAddress, setBbAddress] = useState('');
 
+  const isSuperAdmin = user?.role === 'super_admin';
+  const isAdminOrSuper = user?.role === 'admin' || isSuperAdmin;
+
   const verifiedDonorsCount = donorProfiles.filter(d => d.verification_status === 'VERIFIED').length;
   const pendingVerifications = donorProfiles.filter(d => d.verification_status === 'UNVERIFIED' || d.verification_status === 'PENDING');
   const openReports = reports.filter(r => r.status === 'OPEN' || r.status === 'UNDER_REVIEW');
@@ -71,9 +79,16 @@ export function AdminDashboard() {
     { id: 'verifications', label: 'Pending Verifications', count: pendingVerifications.length },
     { id: 'requests', label: 'Blood Requests', count: bloodRequests.length },
     { id: 'reports', label: 'Safety Reports', count: openReports.length },
-    { id: 'announcements', label: 'Announcements', count: announcements.length },
-    { id: 'campaigns', label: 'Drives & Campaigns', count: campaigns.length },
-    { id: 'bloodbanks', label: 'Blood Banks', count: bloodBanks.length },
+    ...(isAdminOrSuper
+      ? [
+          { id: 'announcements', label: 'Announcements', count: announcements.length },
+          { id: 'campaigns', label: 'Drives & Campaigns', count: campaigns.length },
+          { id: 'bloodbanks', label: 'Blood Banks', count: bloodBanks.length },
+        ]
+      : []),
+    ...(isSuperAdmin
+      ? [{ id: 'governance', label: 'Role Governance', count: allProfiles.length }]
+      : []),
   ];
 
   const handleCreateAnnouncement = (e: React.FormEvent) => {
@@ -208,6 +223,10 @@ export function AdminDashboard() {
               <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
                 {allProfiles.map((p) => {
                   const donor = donorProfiles.find(d => d.id === p.id);
+                  const canSuspend =
+                    p.id !== user?.id &&
+                    p.role !== 'super_admin' &&
+                    (isAdminOrSuper || !['moderator', 'admin', 'super_admin'].includes(p.role));
                   return (
                     <tr key={p.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
                       <td className="p-3 font-bold text-zinc-900 dark:text-zinc-100">
@@ -215,7 +234,7 @@ export function AdminDashboard() {
                         <span className="block text-[10px] font-normal text-zinc-400">{p.email}</span>
                       </td>
                       <td className="p-3">
-                        <Badge variant={p.role === 'admin' ? 'danger' : 'default'} size="sm">
+                        <Badge variant={p.role === 'admin' || p.role === 'super_admin' ? 'danger' : p.role === 'moderator' ? 'warning' : 'default'} size="sm">
                           {p.role}
                         </Badge>
                       </td>
@@ -236,17 +255,19 @@ export function AdminDashboard() {
                         {donor && donor.verification_status !== 'VERIFIED' && (
                           <button
                             onClick={() => verifyDonor(p.id, 'VERIFIED')}
-                            className="px-2 py-1 bg-emerald-600 text-white rounded-lg text-[10px] font-bold"
+                            className="px-2 py-1 bg-emerald-600 text-white rounded-lg text-[10px] font-bold cursor-pointer"
                           >
                             Verify
                           </button>
                         )}
-                        <button
-                          onClick={() => suspendUser(p.id)}
-                          className="px-2 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded-lg text-[10px] font-bold"
-                        >
-                          Suspend
-                        </button>
+                        {canSuspend && (
+                          <button
+                            onClick={() => suspendUser(p.id)}
+                            className="px-2 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded-lg text-[10px] font-bold cursor-pointer"
+                          >
+                            Suspend
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );
@@ -391,8 +412,8 @@ export function AdminDashboard() {
         </div>
       )}
 
-      {/* Tab Content: Announcements */}
-      {activeTab === 'announcements' && (
+      {/* Tab Content: Announcements (Admin & Super Admin only) */}
+      {isAdminOrSuper && activeTab === 'announcements' && (
         <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 space-y-4">
           <div className="flex justify-between items-center">
             <h4 className="text-sm font-extrabold">Active System Announcements</h4>
@@ -429,8 +450,8 @@ export function AdminDashboard() {
         </div>
       )}
 
-      {/* Tab Content: Campaigns */}
-      {activeTab === 'campaigns' && (
+      {/* Tab Content: Campaigns (Admin & Super Admin only) */}
+      {isAdminOrSuper && activeTab === 'campaigns' && (
         <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 space-y-4">
           <div className="flex justify-between items-center">
             <h4 className="text-sm font-extrabold">Voluntary Blood Drives</h4>
@@ -452,8 +473,8 @@ export function AdminDashboard() {
         </div>
       )}
 
-      {/* Tab Content: Blood Banks */}
-      {activeTab === 'bloodbanks' && (
+      {/* Tab Content: Blood Banks (Admin & Super Admin only) */}
+      {isAdminOrSuper && activeTab === 'bloodbanks' && (
         <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 space-y-4">
           <div className="flex justify-between items-center">
             <h4 className="text-sm font-extrabold">Verified Blood Bank Directory</h4>
@@ -484,6 +505,60 @@ export function AdminDashboard() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Tab Content: Role Governance (Super Admin only) */}
+      {isSuperAdmin && activeTab === 'governance' && (
+        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-5 space-y-4">
+          <div>
+            <h4 className="text-sm font-extrabold text-zinc-900 dark:text-zinc-100">
+              Super Admin Role & Access Governance
+            </h4>
+            <p className="text-xs text-zinc-500 mt-0.5">
+              Assign or update account roles across the platform. Changes persist directly to Supabase.
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                <tr>
+                  <th className="p-3">Account</th>
+                  <th className="p-3">Location</th>
+                  <th className="p-3">Current Role</th>
+                  <th className="p-3 text-right">Change Role</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                {allProfiles.map((p) => (
+                  <tr key={p.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
+                    <td className="p-3 font-bold text-zinc-900 dark:text-zinc-100">
+                      {p.full_name}
+                      <span className="block text-[10px] font-normal text-zinc-400">{p.email}</span>
+                    </td>
+                    <td className="p-3 text-zinc-600 dark:text-zinc-300">{p.city}, {p.state}</td>
+                    <td className="p-3">
+                      <Badge variant={p.role === 'super_admin' || p.role === 'admin' ? 'danger' : p.role === 'moderator' ? 'warning' : 'default'} size="sm">
+                        {p.role}
+                      </Badge>
+                    </td>
+                    <td className="p-3 text-right">
+                      <select
+                        value={p.role}
+                        disabled={p.id === user?.id}
+                        onChange={(e) => updateUserRole(p.id, e.target.value as UserRole)}
+                        className="px-2.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 font-bold text-xs disabled:opacity-50"
+                      >
+                        {ALL_ROLES.map((r) => (
+                          <option key={r} value={r}>{r}</option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

@@ -35,7 +35,8 @@ export function MobileNav() {
     : 0;
 
   const isBloodBank = user?.role === 'blood_bank';
-  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin' || user?.role === 'moderator';
+  const isModerator = user?.role === 'moderator';
+  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin' || isModerator;
 
   // Role-tailored mobile bottom navigation items
   const items = isBloodBank
@@ -50,7 +51,7 @@ export function MobileNav() {
     ? [
         { href: '/', label: t('home'), icon: Home },
         { href: '/blood-requests', label: 'Requests', icon: HeartHandshake },
-        { href: '/admin', label: 'Admin', icon: ShieldCheck, isCenter: true },
+        { href: '/admin', label: isModerator ? 'Mod' : 'Admin', icon: ShieldCheck, isCenter: true },
         { href: '/messages', label: 'Chat', icon: MessageSquare },
         { href: '/find-donors', label: 'Donors', icon: Search },
       ]
@@ -63,7 +64,9 @@ export function MobileNav() {
           icon: Droplet,
           isCenter: true,
         },
-        { href: '/messages', label: 'Chat', icon: MessageSquare },
+        user
+          ? { href: '/messages', label: 'Chat', icon: MessageSquare }
+          : { href: '/blood-banks', label: 'Banks', icon: Building2 },
         { href: user ? '/dashboard' : '/login', label: user ? t('account') : t('logIn'), icon: User },
       ];
 

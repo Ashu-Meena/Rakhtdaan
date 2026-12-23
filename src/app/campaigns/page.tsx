@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Calendar, MapPin, Clock, Building2, CheckCircle2, UserPlus, Droplet, PlusCircle } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Calendar, MapPin, Clock, Building2, CheckCircle2, UserPlus, Droplet, PlusCircle, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
 import { formatDate } from '@/lib/utils';
@@ -11,6 +12,7 @@ import { BloodGroup, BLOOD_GROUPS } from '@/lib/constants';
 import { Campaign } from '@/types/database';
 
 export default function CampaignsPage() {
+  const router = useRouter();
   const { campaigns, campaignRegistrations, user, donorProfile, createCampaign, registerForCampaign } = useAuth();
   const { t } = useLanguage();
   
@@ -33,9 +35,15 @@ export default function CampaignsPage() {
   const [campDesc, setCampDesc] = useState('');
   const [campTargetUnits, setCampTargetUnits] = useState(50);
 
-  const isOrganizer = user?.role === 'blood_bank' || user?.role === 'admin';
+  const isOrganizer = user?.role === 'blood_bank' || user?.role === 'admin' || user?.role === 'super_admin';
+  const canRsvp = !user || user.role === 'user' || user.role === 'donor';
 
   const handleOpenRegister = (c: Campaign) => {
+    if (!user) {
+      router.push('/login?redirect=/campaigns');
+      return;
+    }
+    if (!canRsvp) return;
     setSelectedCampaign(c);
     setRegName(user?.full_name || '');
     setRegPhone(user?.phone || '');
@@ -205,7 +213,7 @@ export default function CampaignsPage() {
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>{t('alreadyRsvp')}</span>
                   </span>
-                ) : (
+                ) : canRsvp ? (
                   <button 
                     onClick={() => handleOpenRegister(c)}
                     className="px-3.5 sm:px-4 py-2 bg-red-600 hover:bg-red-700 active:scale-95 text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
@@ -213,6 +221,11 @@ export default function CampaignsPage() {
                     <UserPlus className="h-3.5 w-3.5" />
                     <span>{t('registerForDrive')}</span>
                   </button>
+                ) : (
+                  <span className="px-3 py-1.5 bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold text-[11px] rounded-xl flex items-center gap-1.5 border border-zinc-200 dark:border-zinc-700">
+                    <ShieldCheck className="h-3.5 w-3.5 text-zinc-500" />
+                    <span>{isOrganizer ? 'Organizer View' : 'Staff View'}</span>
+                  </span>
                 )}
               </div>
             </div>

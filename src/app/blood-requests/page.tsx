@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState, Suspense } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { HeartHandshake, PlusCircle, Sparkles, Building2, MapPin } from 'lucide-react';
+import { HeartHandshake, PlusCircle, Sparkles, Building2, MapPin, ShieldCheck } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
 import { BloodGroup, BLOOD_GROUPS, CAN_DONATE_TO } from '@/lib/constants';
@@ -39,7 +40,8 @@ function BloodRequestsContent() {
     : [];
 
   const isBloodBank = user?.role === 'blood_bank';
-  const isDonor = Boolean(donorProfile);
+  const isModerator = user?.role === 'moderator';
+  const isDonor = user?.role === 'donor' || Boolean(donorProfile);
 
   const filteredRequests = bloodRequests.filter(req => {
     const isClosed = req.status === 'FULFILLED' || req.status === 'CANCELLED' || req.status === 'EXPIRED' || req.status === 'REJECTED';
@@ -84,28 +86,38 @@ function BloodRequestsContent() {
             </p>
           </div>
 
-          <button
-            onClick={() => {
-              if (!user) {
-                router.push('/login?redirect=/blood-requests%3Fcreate%3Dtrue');
-                return;
-              }
-              setCreateModalOpen(true);
-            }}
-            className="w-full sm:w-auto px-5 py-3 sm:py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 active:scale-95 text-white font-black text-xs sm:text-sm shadow-md shadow-red-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer"
-          >
-            {isBloodBank ? (
-              <>
-                <Building2 className="h-4 w-4 sm:h-5 sm:w-5" />
-                <span>+ Post Hospital Patient Request</span>
-              </>
-            ) : (
-              <>
-                <PlusCircle className="h-4 w-4 sm:h-5 sm:w-5" />
-                <span>{t('postRequirementBtn')}</span>
-              </>
-            )}
-          </button>
+          {isModerator ? (
+            <Link
+              href="/admin"
+              className="w-full sm:w-auto px-5 py-3 sm:py-3.5 rounded-2xl bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:text-zinc-900 text-white font-black text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer"
+            >
+              <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" />
+              <span>Moderate Requests in Portal</span>
+            </Link>
+          ) : (
+            <button
+              onClick={() => {
+                if (!user) {
+                  router.push('/login?redirect=/blood-requests%3Fcreate%3Dtrue');
+                  return;
+                }
+                setCreateModalOpen(true);
+              }}
+              className="w-full sm:w-auto px-5 py-3 sm:py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 active:scale-95 text-white font-black text-xs sm:text-sm shadow-md shadow-red-600/30 flex items-center justify-center gap-2 transition-all cursor-pointer"
+            >
+              {isBloodBank ? (
+                <>
+                  <Building2 className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <span>+ Post Hospital Patient Request</span>
+                </>
+              ) : (
+                <>
+                  <PlusCircle className="h-4 w-4 sm:h-5 sm:w-5" />
+                  <span>{t('postRequirementBtn')}</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
 
         {/* Filters Toolbar */}

@@ -157,10 +157,10 @@ export default function QuickAccessPage() {
   return (
     <div className="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-6 sm:space-y-8">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 p-5 sm:p-7 shadow-xs">
-        <div className="space-y-1.5">
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] items-center gap-5 bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-200 dark:border-zinc-800 p-5 sm:p-7 shadow-xs">
+        <div className="space-y-1.5 min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 text-[11px] font-black border border-red-200 dark:border-red-900">
-            <KeyRound className="h-3.5 w-3.5" />
+            <KeyRound className="h-3.5 w-3.5 shrink-0" />
             <span>Role Quick Access Portal</span>
             <span className="px-1.5 py-0.5 rounded bg-zinc-900 text-white text-[9px] uppercase">
               {realtimeStatus === 'connected' ? 'Live' : realtimeStatus === 'polling' ? 'Sync' : 'Demo'}
@@ -177,7 +177,7 @@ export default function QuickAccessPage() {
 
         {/* Shared Password Field (used in Live Supabase Mode) */}
         {isSupabaseConfigured && (
-          <div className="w-full sm:w-64 space-y-1 shrink-0">
+          <div className="w-full max-w-xs lg:max-w-none space-y-1">
             <label className="block text-[11px] font-black text-zinc-600 dark:text-zinc-300">
               Seeded Account Password
             </label>

@@ -16,7 +16,8 @@ import {
   UserPlus,
   CheckCircle2,
   Calendar,
-  Lock
+  Lock,
+  ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
@@ -37,6 +38,7 @@ export default function RequestDetailPage() {
     donorProfile,
     respondToRequest,
     updateBloodRequestStatus,
+    verifyBloodRequest,
     user
   } = useAuth();
   const { t } = useLanguage();
@@ -59,6 +61,9 @@ export default function RequestDetailPage() {
   }
 
   const isOwner = user?.id === request.requester_id;
+  const isStaff = user?.role === 'moderator' || user?.role === 'admin' || user?.role === 'super_admin';
+  const isBloodBank = user?.role === 'blood_bank';
+  const canPledgeAsDonor = !user || user.role === 'user' || user.role === 'donor' || Boolean(donorProfile);
   const isClosed = request.status === 'FULFILLED' || request.status === 'CANCELLED' || request.status === 'EXPIRED';
   const hasResponded = Boolean(
     user && bloodRequestResponses.some(r => r.request_id === request.id && r.donor_id === user.id)
@@ -209,20 +214,67 @@ export default function RequestDetailPage() {
           </div>
         ) : !isClosed ? (
           <div className="space-y-2.5 sm:space-y-3 pt-2">
-            <button
-              onClick={handlePledgeDonation}
-              disabled={responding || hasResponded}
-              className="w-full py-3.5 sm:py-4 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-70 active:scale-98 text-white font-black text-xs sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition-all cursor-pointer text-center"
-            >
-              <HeartHandshake className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
-              <span>
-                {hasResponded
-                  ? '✓ You Responded to This Request'
-                  : responding
-                    ? 'Connecting...'
-                    : 'I Can Donate / Respond to Request'}
-              </span>
-            </button>
+            {isStaff && (
+              <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-black text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                    <ShieldCheck className="h-4 w-4 text-amber-600" />
+                    Staff Moderation Controls ({user?.role?.replace('_', ' ').toUpperCase()})
+                  </span>
+                  <Link href="/admin" className="text-[11px] font-black text-red-600 hover:underline">
+                    Open Portal →
+                  </Link>
+                </div>
+                <div className="flex flex-wrap gap-2 text-xs">
+                  {!request.is_verified && (
+                    <button
+                      onClick={() => verifyBloodRequest(request.id, true)}
+                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black cursor-pointer"
+                    >
+                      Verify Request
+                    </button>
+                  )}
+                  <button
+                    onClick={() => updateBloodRequestStatus(request.id, 'FULFILLED', request.units_required)}
+                    className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black cursor-pointer"
+                  >
+                    Mark Fulfilled
+                  </button>
+                  <button
+                    onClick={() => updateBloodRequestStatus(request.id, 'CANCELLED')}
+                    className="px-3.5 py-2 rounded-xl bg-zinc-200 dark:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-bold cursor-pointer"
+                  >
+                    Cancel Request
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {canPledgeAsDonor && !isBloodBank && !isStaff && (
+              <button
+                onClick={handlePledgeDonation}
+                disabled={responding || hasResponded}
+                className="w-full py-3.5 sm:py-4 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-70 active:scale-98 text-white font-black text-xs sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition-all cursor-pointer text-center"
+              >
+                <HeartHandshake className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+                <span>
+                  {hasResponded
+                    ? '✓ You Responded to This Request'
+                    : responding
+                      ? 'Connecting...'
+                      : 'I Can Donate / Respond to Request'}
+                </span>
+              </button>
+            )}
+
+            {isBloodBank && (
+              <div className="p-3 rounded-2xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 text-xs font-bold text-blue-800 dark:text-blue-200 flex items-center justify-between gap-2">
+                <span>Hospital / Blood Bank view: coordinate via direct attendant contact or update your inventory stock.</span>
+                <Link href="/dashboard" className="shrink-0 font-black underline">
+                  Stock Dashboard
+                </Link>
+              </div>
+            )}
 
             {!user ? (
               <Link

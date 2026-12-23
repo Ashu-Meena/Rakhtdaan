@@ -67,7 +67,7 @@ export default function BloodBanksPage() {
             <Building2 className="h-4 w-4 sm:h-5 sm:w-5" />
             <span>{t('manageMyStock')}</span>
           </Link>
-        ) : (!user || user?.role === 'admin') ? (
+        ) : (!user || user?.role === 'admin' || user?.role === 'super_admin') ? (
           <Link
             href="/register?type=blood_bank"
             className="w-full sm:w-auto px-5 py-3 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-md flex items-center justify-center gap-2 transition-all hover:scale-102 cursor-pointer"

@@ -107,10 +107,18 @@ export default function AdminPage() {
         </div>
         <div>
           <h1 className="text-xl sm:text-3xl font-black text-zinc-900 dark:text-white leading-tight">
-            Admin Moderation Portal
+            {user.role === 'super_admin'
+              ? 'Super Admin Governance & Moderation Portal'
+              : user.role === 'moderator'
+                ? 'Community Moderator Portal'
+                : 'Admin Moderation Portal'}
           </h1>
           <p className="text-[11px] sm:text-xs text-zinc-500">
-            Verify community donors, moderate blood requests, resolve safety reports, and manage system announcements.
+            {user.role === 'moderator'
+              ? 'Verify community donors, moderate blood requests, and resolve safety reports.'
+              : user.role === 'super_admin'
+                ? 'Full system control: govern user roles, verify donors & blood banks, moderate requests, and manage announcements & camps.'
+                : 'Verify community donors, approve blood banks, moderate requests, resolve reports, and manage announcements & camps.'}
           </p>
         </div>
       </div>

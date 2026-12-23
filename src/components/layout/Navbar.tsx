@@ -47,11 +47,15 @@ export function Navbar() {
     : 0;
 
   const isBloodBank = user?.role === 'blood_bank';
-  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin' || user?.role === 'moderator';
+  const isModerator = user?.role === 'moderator';
+  const isSuperAdmin = user?.role === 'super_admin';
+  const isAdmin = user?.role === 'admin' || isSuperAdmin || isModerator;
+  const staffLabel = isSuperAdmin ? 'Super Admin' : isModerator ? 'Moderation' : t('adminPortalBtn');
+  const staffBadgeText = isSuperAdmin ? 'SUPER ADMIN' : isModerator ? 'MOD' : t('adminBadge');
 
   const navLinks = isAdmin
     ? [
-        { href: '/admin', label: t('adminPortalBtn'), icon: ShieldCheck },
+        { href: '/admin', label: staffLabel, icon: ShieldCheck },
         { href: '/blood-banks', label: t('bloodBanksNav'), icon: Building2 },
         { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
         { href: '/find-donors', label: t('findDonors'), icon: Search },
@@ -69,7 +73,7 @@ export function Navbar() {
     : [
         { href: '/find-donors', label: t('findDonors'), icon: Search },
         { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
-        { href: '/messages', label: 'Messages', icon: MessageSquare },
+        ...(user ? [{ href: '/messages', label: 'Messages', icon: MessageSquare }] : []),
         { href: '/blood-banks', label: t('bloodBanksNav'), icon: Building2 },
         { href: '/campaigns', label: t('campaignsNav'), icon: Calendar },
         { href: '/education', label: t('educationNav'), icon: GraduationCap },
@@ -77,7 +81,7 @@ export function Navbar() {
 
   const allDrawerLinks = isAdmin
     ? [
-        { href: '/admin', label: t('adminPortalBtn'), icon: ShieldCheck },
+        { href: '/admin', label: staffLabel, icon: ShieldCheck },
         { href: '/blood-banks', label: t('bloodBanksNav'), icon: Building2 },
         { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
         { href: '/find-donors', label: t('findDonors'), icon: Search },
@@ -97,7 +101,7 @@ export function Navbar() {
         { href: '/', label: t('home'), icon: Droplet },
         { href: '/find-donors', label: t('findDonors'), icon: Search },
         { href: '/blood-requests', label: t('bloodRequests'), icon: HeartHandshake },
-        { href: '/messages', label: 'Messages & Inquiries', icon: MessageSquare },
+        ...(user ? [{ href: '/messages', label: 'Messages & Inquiries', icon: MessageSquare }] : []),
         { href: '/blood-banks', label: t('bloodBanksNav'), icon: Building2 },
         { href: '/campaigns', label: t('campaignsNav'), icon: Calendar },
         { href: '/community', label: 'Community Stories', icon: Users },
@@ -240,7 +244,7 @@ export function Navbar() {
                 className="hidden xl:inline-flex items-center gap-1.5 px-3 xl:px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:text-zinc-900 text-white text-[11px] xl:text-xs font-black shadow-md transition-transform hover:scale-102 cursor-pointer whitespace-nowrap"
               >
                 <ShieldCheck className="h-3.5 w-3.5 xl:h-4 xl:w-4 shrink-0" />
-                <span>{t('adminPortalBtn')}</span>
+                <span>{staffLabel}</span>
               </Link>
             ) : (
               <Link
@@ -293,14 +297,20 @@ export function Navbar() {
                       {t('hospitalBadge')}
                     </span>
                   ) : isAdmin ? (
-                    <span className="px-1.5 py-0.5 rounded bg-amber-600 text-white text-[9px] font-black">
-                      {t('adminBadge')}
+                    <span className={`px-1.5 py-0.5 rounded text-white text-[9px] font-black ${
+                      isSuperAdmin ? 'bg-emerald-600' : isModerator ? 'bg-orange-600' : 'bg-amber-600'
+                    }`}>
+                      {staffBadgeText}
                     </span>
                   ) : donorProfile?.blood_group ? (
                     <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-black">
                       {donorProfile.blood_group}
                     </span>
-                  ) : null}
+                  ) : (
+                    <span className="px-1.5 py-0.5 rounded bg-zinc-700 text-white text-[9px] font-black">
+                      MEMBER
+                    </span>
+                  )}
                 </Link>
 
                 <button

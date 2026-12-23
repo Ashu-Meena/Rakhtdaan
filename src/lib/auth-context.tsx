@@ -23,7 +23,8 @@ import {
   UserBlock,
   Announcement,
   BloodGroup,
-  RequestStatus
+  RequestStatus,
+  UserRole
 } from '@/types/database';
 import { 
   INITIAL_PROFILES, 
@@ -338,11 +339,12 @@ interface AuthContextType {
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
   
-  // Admin actions
+  // Admin & Super Admin actions
   verifyDonor: (donorId: string, status: 'VERIFIED' | 'REJECTED') => void;
   verifyBloodBank: (bankId: string, isVerified: boolean) => void;
   suspendUser: (userId: string) => void;
   resolveReport: (reportId: string, notes: string) => void;
+  updateUserRole: (targetUserId: string, newRole: UserRole) => void;
   createCampaign: (campaign: Omit<Campaign, 'id' | 'created_at' | 'updated_at'>) => void;
   createBloodBank: (bank: Omit<BloodBank, 'id' | 'created_at'>) => void;
   createAnnouncement: (announcement: Omit<Announcement, 'id' | 'created_at'>) => void;
@@ -1100,11 +1102,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     pincode?: string;
   }): boolean => {
     if (!user) return false;
+    if (user.role !== 'user' && user.role !== 'donor') return false;
 
     const now = new Date().toISOString();
     const updatedUser: Profile = {
       ...user,
-      role: user.role === 'admin' ? 'admin' : 'donor',
+      role: 'donor',
       phone: donorData.phone !== undefined ? donorData.phone : user.phone,
       gender: donorData.gender || user.gender,
       date_of_birth: nullIfEmpty(donorData.dateOfBirth) || user.date_of_birth,
@@ -1198,7 +1201,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateDonorAvailability = (status: 'AVAILABLE' | 'UNAVAILABLE' | 'URGENT_ONLY' | 'DO_NOT_CONTACT', untilDate?: string) => {
-    if (!user) return;
+    if (!user || (user.role !== 'donor' && !donorProfile)) return;
     const now = new Date().toISOString();
     donorsStore.setValue(prev => prev.map(d => {
       if (d.id === user.id) {
@@ -1298,9 +1301,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateBloodBankStock = (bloodBankId: string, inventoryData: Partial<BloodBankInventory>) => {
+    if (!user) return;
+    const isAdminOrSuper = user.role === 'admin' || user.role === 'super_admin';
+    if (user.role !== 'blood_bank' && !isAdminOrSuper) return;
+
     const now = new Date().toISOString();
     bloodBanksStore.setValue(prev => prev.map(b => {
-      if (b.id === bloodBankId || (user && b.user_id === user.id)) {
+      const canEditThisBank = isAdminOrSuper ? b.id === bloodBankId : (b.id === bloodBankId && b.user_id === user.id);
+      if (canEditThisBank) {
         const existingInv = b.inventory;
         const invId = existingInv && isUuid(existingInv.id) ? existingInv.id : generateUuid();
 
@@ -1409,6 +1417,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateBloodRequestStatus = (requestId: string, status: RequestStatus, unitsFulfilled?: number) => {
+    if (!user) return;
+    const isStaff = user.role === 'moderator' || user.role === 'admin' || user.role === 'super_admin';
+    const targetReq = requestsStore.getSnapshot().find(r => r.id === requestId);
+    if (!targetReq) return;
+    if (targetReq.requester_id !== user.id && !isStaff) return;
+
     const now = new Date().toISOString();
     requestsStore.setValue(prev => prev.map(r => {
       if (r.id !== requestId) return r;
@@ -1434,6 +1448,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const verifyBloodRequest = (requestId: string, isVerified: boolean) => {
+    if (!user || !['moderator', 'admin', 'super_admin'].includes(user.role)) return;
     const now = new Date().toISOString();
     requestsStore.setValue(prev => prev.map(r => r.id === requestId ? { ...r, is_verified: isVerified, updated_at: now } : r));
     if (isSupabaseConfigured && isUuid(requestId)) {
@@ -1612,7 +1627,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const respondToRequest = (requestId: string, note: string = ''): boolean => {
-    if (!user) return false;
+    if (!user || (user.role !== 'donor' && !donorProfile)) return false;
     const req = bloodRequests.find(r => r.id === requestId);
     if (!req || req.requester_id === user.id) return false;
     const now = new Date().toISOString();
@@ -1836,7 +1851,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const recordDonation = (hospitalName: string, city: string, donationDate: string, notes: string = '', requestId?: string) => {
-    if (!user) return;
+    if (!user || (user.role !== 'donor' && !donorProfile)) return;
     const now = new Date().toISOString();
     const newDonation: DonationRecord = {
       id: generateUuid(),
@@ -1900,6 +1915,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     campaignId: string,
     details: { fullName: string; phone: string; bloodGroup: BloodGroup }
   ): { success: boolean; error?: string } => {
+    if (user && user.role !== 'user' && user.role !== 'donor') {
+      return { success: false, error: 'Only individual community members or voluntary donors can RSVP to blood drives.' };
+    }
     const cleanPhone = details.phone.trim();
     const alreadyRegistered = campaignRegsStore.getSnapshot().some(
       r => r.campaign_id === campaignId && (r.phone === cleanPhone || (user && r.user_id === user.id))
@@ -2003,6 +2021,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const verifyDonor = (donorId: string, status: 'VERIFIED' | 'REJECTED') => {
+    if (!user || !['moderator', 'admin', 'super_admin'].includes(user.role)) return;
     const now = new Date().toISOString();
     donorsStore.setValue(prev => prev.map(d => d.id === donorId ? { ...d, verification_status: status, updated_at: now } : d));
     createNotification(
@@ -2025,6 +2044,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const verifyBloodBank = (bankId: string, isVerified: boolean) => {
+    if (!user || !['admin', 'super_admin'].includes(user.role)) return;
     bloodBanksStore.setValue(prev => prev.map(b => b.id === bankId ? { ...b, is_verified: isVerified } : b));
     if (isSupabaseConfigured && isUuid(bankId)) {
       const supabase = createClient();
@@ -2037,6 +2057,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const suspendUser = (userId: string) => {
+    if (!user || !['moderator', 'admin', 'super_admin'].includes(user.role)) return;
+    if (userId === user.id) return;
+    const target = profilesStore.getSnapshot().find(p => p.id === userId);
+    if (target) {
+      if (target.role === 'super_admin') return;
+      if (user.role === 'moderator' && ['moderator', 'admin', 'super_admin'].includes(target.role)) return;
+    }
     const now = new Date().toISOString();
     donorsStore.setValue(prev => prev.map(d => d.id === userId ? { ...d, availability_status: 'DO_NOT_CONTACT' as const, privacy_show_public: false, updated_at: now } : d));
     if (isSupabaseConfigured && isUuid(userId)) {
@@ -2050,6 +2077,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const resolveReport = (reportId: string, notes: string) => {
+    if (!user || !['moderator', 'admin', 'super_admin'].includes(user.role)) return;
     const now = new Date().toISOString();
     reportsStore.setValue(prev => prev.map(r => r.id === reportId ? { ...r, status: 'RESOLVED' as const, resolution_notes: notes, updated_at: now } : r));
     if (isSupabaseConfigured && isUuid(reportId)) {
@@ -2067,7 +2095,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const updateUserRole = (targetUserId: string, newRole: UserRole) => {
+    if (!user || user.role !== 'super_admin') return;
+    if (targetUserId === user.id && newRole !== 'super_admin') return;
+    const now = new Date().toISOString();
+    profilesStore.setValue(prev => prev.map(p => p.id === targetUserId ? { ...p, role: newRole, updated_at: now } : p));
+    if (isSupabaseConfigured && isUuid(targetUserId)) {
+      const supabase = createClient();
+      if (supabase) {
+        supabase.from('profiles').update({ role: newRole, updated_at: now }).eq('id', targetUserId).then(({ error }) => {
+          if (error) console.warn('[RakhtDaan] updateUserRole error:', error.message);
+        });
+      }
+    }
+  };
+
   const createCampaign = (campaignData: Omit<Campaign, 'id' | 'created_at' | 'updated_at'>) => {
+    if (!user || !['blood_bank', 'admin', 'super_admin'].includes(user.role)) return;
     const now = new Date().toISOString();
     const campId = generateUuid();
     const newCamp: Campaign = {
@@ -2095,6 +2139,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const createBloodBank = (bankData: Omit<BloodBank, 'id' | 'created_at'>) => {
+    if (!user || !['admin', 'super_admin'].includes(user.role)) return;
     const now = new Date().toISOString();
     const bankId = generateUuid();
     const invObj: BloodBankInventory = bankData.inventory
@@ -2130,6 +2175,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const createAnnouncement = (annData: Omit<Announcement, 'id' | 'created_at'>) => {
+    if (!user || !['admin', 'super_admin'].includes(user.role)) return;
     const now = new Date().toISOString();
     const newAnn: Announcement = {
       ...annData,
@@ -2153,6 +2199,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const toggleAnnouncementActive = (announcementId: string, isActive: boolean) => {
+    if (!user || !['admin', 'super_admin'].includes(user.role)) return;
     announcementsStore.setValue(prev => prev.map(a => a.id === announcementId ? { ...a, is_active: isActive } : a));
     if (isSupabaseConfigured && isUuid(announcementId)) {
       const supabase = createClient();
@@ -2220,6 +2267,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       verifyBloodBank,
       suspendUser,
       resolveReport,
+      updateUserRole,
       createCampaign,
       createBloodBank,
       createAnnouncement,

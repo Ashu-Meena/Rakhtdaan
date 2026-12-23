@@ -12,7 +12,7 @@ export function Footer() {
   const { user, donorProfile } = useAuth();
 
   const isBloodBank = user?.role === 'blood_bank';
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin' || user?.role === 'moderator';
   const isDonor = Boolean(donorProfile) || user?.role === 'donor';
 
   return (

@@ -19,7 +19,10 @@ export function BloodBankStockCard({ bloodBank, selectedGroupFilter }: BloodBank
   const [updateModalOpen, setUpdateModalOpen] = useState(false);
 
   const inv = bloodBank.inventory;
-  const isOwner = user?.role === 'admin' || user?.id === bloodBank.user_id;
+  const isOwner =
+    user?.role === 'admin' ||
+    user?.role === 'super_admin' ||
+    (user?.role === 'blood_bank' && user.id === bloodBank.user_id);
 
   // Map inventory counts to groups
   const stockMap: Record<BloodGroup, number> = {

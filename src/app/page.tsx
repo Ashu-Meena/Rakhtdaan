@@ -14,7 +14,8 @@ import {
   AlertTriangle, 
   Heart,
   Building2,
-  Calendar
+  Calendar,
+  ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useLanguage } from '@/lib/language-context';
@@ -60,35 +61,113 @@ function HomeContent() {
             <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-red-50/80 dark:bg-red-950/50 border border-red-200/70 dark:border-red-900/50 rounded-full text-[11px] sm:text-xs font-extrabold tracking-wide text-red-600 dark:text-red-400 shadow-xs">
               <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-red-500 shrink-0" />
               <span>
-                {user?.role === 'blood_bank' || bloodBankProfile 
-                  ? 'Hospital & Blood Bank Facility' 
-                  : donorProfile 
-                    ? `Registered Voluntary Donor (${donorProfile.blood_group})` 
-                    : t('freeCommunity')}
+                {user?.role === 'super_admin'
+                  ? 'Super Admin System Governance'
+                  : user?.role === 'admin'
+                    ? 'Platform Administrator Portal'
+                    : user?.role === 'moderator'
+                      ? 'Community Safety & Moderation'
+                      : user?.role === 'blood_bank' || bloodBankProfile 
+                        ? 'Hospital & Blood Bank Facility' 
+                        : donorProfile 
+                          ? `Registered Voluntary Donor (${donorProfile.blood_group})` 
+                          : t('freeCommunity')}
               </span>
             </div>
             
             <h1 className="text-2xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-[1.15] text-zinc-900 dark:text-white">
-              {user?.role === 'blood_bank' || bloodBankProfile
-                ? 'Blood Bank & Hospital Command'
-                : donorProfile
-                  ? `Ready to Save Lives, ${user?.full_name?.split(' ')[0]}?`
-                  : t('heroTitle')}
+              {user?.role === 'super_admin' || user?.role === 'admin' || user?.role === 'moderator'
+                ? `${user.role === 'moderator' ? 'Moderation' : user.role === 'super_admin' ? 'System Governance' : 'Admin'} Command Center`
+                : user?.role === 'blood_bank' || bloodBankProfile
+                  ? 'Blood Bank & Hospital Command'
+                  : donorProfile
+                    ? `Ready to Save Lives, ${user?.full_name?.split(' ')[0]}?`
+                    : t('heroTitle')}
             </h1>
             
             <p className="text-xs sm:text-base text-zinc-600 dark:text-zinc-400 font-medium leading-relaxed pt-0.5">
-              {user?.role === 'blood_bank' || bloodBankProfile
-                ? 'Maintain real-time blood group stock units, coordinate hospital component supplies, and host donation drives.'
-                : donorProfile
-                  ? `Your voluntary participation saves emergency patients. Check live patient requirements matching your ${donorProfile.blood_group} blood.`
-                  : t('heroSubtitle')}
+              {user?.role === 'moderator'
+                ? 'Verify incoming donor profiles, review blood request authenticity, and resolve community safety reports.'
+                : user?.role === 'admin' || user?.role === 'super_admin'
+                  ? 'Oversee blood bank approvals, broadcast urgent announcements, manage drives, and govern platform safety.'
+                  : user?.role === 'blood_bank' || bloodBankProfile
+                    ? 'Maintain real-time blood group stock units, coordinate hospital component supplies, and host donation drives.'
+                    : donorProfile
+                      ? `Your voluntary participation saves emergency patients. Check live patient requirements matching your ${donorProfile.blood_group} blood.`
+                      : t('heroSubtitle')}
             </p>
           </div>
 
           {/* 2 PRIMARY ACTION CARDS (Role-Tailored) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-6 pt-1">
             
-            {user?.role === 'blood_bank' || bloodBankProfile ? (
+            {user?.role === 'moderator' || user?.role === 'admin' || user?.role === 'super_admin' ? (
+              <>
+                {/* Staff Action 1: OPEN PORTAL */}
+                <div 
+                  onClick={() => router.push('/admin')}
+                  className="p-4 sm:p-7 bg-white dark:bg-zinc-900 rounded-3xl shadow-sm hover:shadow-xl border-2 border-amber-500/80 dark:border-amber-500/60 hover:border-amber-600 transition-all duration-200 cursor-pointer flex flex-col justify-between group active:scale-98"
+                >
+                  <div className="space-y-3 sm:space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="h-11 w-11 sm:h-14 sm:w-14 rounded-2xl bg-amber-600 text-white flex items-center justify-center shadow-lg shadow-amber-600/20 group-hover:scale-105 transition-transform">
+                        <ShieldCheck className="h-5 w-5 sm:h-7 sm:w-7" />
+                      </div>
+                      <span className="text-[10px] sm:text-xs font-black px-2.5 py-1 bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60 rounded-full uppercase">
+                        {user.role.replace('_', ' ')}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1">
+                      <h2 className="text-lg sm:text-2xl font-black text-amber-700 dark:text-amber-400 leading-tight">
+                        {user.role === 'moderator' ? 'Open Moderation Queue' : user.role === 'super_admin' ? 'Open Super Admin Portal' : 'Open Admin Portal'}
+                      </h2>
+                      <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 font-medium leading-normal">
+                        {user.role === 'moderator'
+                          ? 'Verify donors, moderate blood requests, and resolve community safety reports.'
+                          : 'Manage approvals, system announcements, blood drives, and platform governance.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs sm:text-sm font-black text-amber-700 dark:text-amber-400">
+                    <span>Go to Portal</span>
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-1.5 transition-transform" />
+                  </div>
+                </div>
+
+                {/* Staff Action 2: AUDIT REQUESTS */}
+                <div 
+                  onClick={() => router.push('/blood-requests')}
+                  className="p-4 sm:p-7 bg-white dark:bg-zinc-900 rounded-3xl shadow-sm hover:shadow-xl border-2 border-zinc-200/90 dark:border-zinc-800 hover:border-red-500 dark:hover:border-red-500 transition-all duration-200 cursor-pointer flex flex-col justify-between group active:scale-98"
+                >
+                  <div className="space-y-3 sm:space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="h-11 w-11 sm:h-14 sm:w-14 rounded-2xl bg-red-600 text-white flex items-center justify-center shadow-lg shadow-red-600/20 group-hover:scale-105 transition-transform">
+                        <AlertTriangle className="h-5 w-5 sm:h-7 sm:w-7" />
+                      </div>
+                      <span className="text-[10px] sm:text-xs font-black px-2.5 py-1 bg-red-50 dark:bg-red-950/70 text-red-700 dark:text-red-400 border border-red-200 dark:border-red-900/60 rounded-full">
+                        Live Feed
+                      </span>
+                    </div>
+
+                    <div className="space-y-1">
+                      <h2 className="text-lg sm:text-2xl font-black text-zinc-900 dark:text-white leading-tight">
+                        Audit Live Blood Requests
+                      </h2>
+                      <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 font-medium leading-normal">
+                        Inspect active patient emergency posts, verify legitimacy, and close resolved cases.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs sm:text-sm font-black text-red-600 dark:text-red-400">
+                    <span>Review Blood Requests</span>
+                    <ArrowRight className="h-4 w-4 group-hover:translate-x-1.5 transition-transform" />
+                  </div>
+                </div>
+              </>
+            ) : user?.role === 'blood_bank' || bloodBankProfile ? (
               <>
                 {/* Blood Bank Action 1: UPDATE INVENTORY */}
                 <div 
@@ -291,7 +370,32 @@ function HomeContent() {
           </div>
 
           {/* Dynamic Role Banner on Home Page */}
-          {user?.role === 'blood_bank' || bloodBankProfile ? (
+          {user?.role === 'moderator' || user?.role === 'admin' || user?.role === 'super_admin' ? (
+            <Link
+              href="/admin"
+              className="flex items-center justify-between p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-zinc-900 border border-amber-200/80 dark:border-zinc-800 shadow-xs hover:border-amber-400 active:scale-98 transition-all group cursor-pointer"
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-9 w-9 sm:h-11 sm:w-11 rounded-2xl bg-amber-50 dark:bg-amber-950 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-900 flex items-center justify-center font-bold shrink-0">
+                  <ShieldCheck className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                </div>
+                <div className="text-left min-w-0">
+                  <span className="text-xs sm:text-sm font-black text-zinc-900 dark:text-white block leading-tight truncate">
+                    {user.role === 'super_admin' ? 'Super Admin Governance Portal' : user.role === 'moderator' ? 'Moderator Safety Portal' : 'Admin Moderation Portal'}
+                  </span>
+                  <span className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 font-medium leading-normal truncate block">
+                    {user.role === 'moderator'
+                      ? 'Verify pending donors, review blood requests & resolve reports'
+                      : 'Manage blood banks, announcements, drives & user governance'}
+                  </span>
+                </div>
+              </div>
+              <div className="hidden sm:flex items-center gap-1 text-xs font-black text-amber-600 group-hover:translate-x-1 transition-transform shrink-0">
+                <span>Open Portal</span>
+                <ArrowRight className="h-4 w-4" />
+              </div>
+            </Link>
+          ) : user?.role === 'blood_bank' || bloodBankProfile ? (
             <Link
               href="/dashboard"
               className="flex items-center justify-between p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-white dark:bg-zinc-900 border border-blue-200/80 dark:border-zinc-800 shadow-xs hover:border-blue-400 active:scale-98 transition-all group cursor-pointer"
