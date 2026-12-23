@@ -17,8 +17,11 @@ function MessagesContent() {
 
   const { user, connections, messages, acceptConnectionRequest, declineConnectionRequest, switchDemoUser } = useAuth();
   const { t } = useLanguage();
-  const [selectedConnId, setSelectedConnId] = useState<string | null>(() => urlConnId);
-  const [mobileView, setMobileView] = useState<'list' | 'chat'>(() => (urlConnId ? 'chat' : 'list'));
+  const [manualSelection, setManualSelection] = useState<{
+    baseUrlConnId: string | null;
+    connId: string | null;
+    mobileView: 'list' | 'chat';
+  } | null>(null);
 
   // Auto-login demo user ONLY when Supabase is unconfigured (offline preview)
   useEffect(() => {
@@ -47,6 +50,9 @@ function MessagesContent() {
 
   const activeUserId = user?.id || 'usr-donor-1';
   const myConnections = connections.filter(c => c.requester_id === activeUserId || c.donor_id === activeUserId);
+  const isManualValid = manualSelection !== null && manualSelection.baseUrlConnId === urlConnId;
+  const selectedConnId = isManualValid ? manualSelection.connId : urlConnId;
+  const mobileView = isManualValid ? manualSelection.mobileView : (urlConnId ? 'chat' : 'list');
   const activeConn = myConnections.find(c => c.id === (selectedConnId || urlConnId)) || myConnections[0];
 
   return (
@@ -68,7 +74,13 @@ function MessagesContent() {
         {myConnections.length > 0 && (
           <div className="lg:hidden flex items-center gap-2 bg-zinc-100 dark:bg-zinc-800 p-1 rounded-xl text-xs font-black">
             <button
-              onClick={() => setMobileView('list')}
+              onClick={() =>
+                setManualSelection({
+                  baseUrlConnId: urlConnId,
+                  connId: selectedConnId,
+                  mobileView: 'list',
+                })
+              }
               className={`px-3 py-1.5 rounded-lg transition-all ${
                 mobileView === 'list' 
                   ? 'bg-white dark:bg-zinc-900 text-red-600 shadow-xs' 
@@ -78,7 +90,13 @@ function MessagesContent() {
               Conversations ({myConnections.length})
             </button>
             <button
-              onClick={() => setMobileView('chat')}
+              onClick={() =>
+                setManualSelection({
+                  baseUrlConnId: urlConnId,
+                  connId: selectedConnId,
+                  mobileView: 'chat',
+                })
+              }
               className={`px-3 py-1.5 rounded-lg transition-all ${
                 mobileView === 'chat' 
                   ? 'bg-white dark:bg-zinc-900 text-red-600 shadow-xs' 
@@ -168,8 +186,11 @@ function MessagesContent() {
                   <div
                     key={c.id}
                     onClick={() => {
-                      setSelectedConnId(c.id);
-                      setMobileView('chat');
+                      setManualSelection({
+                        baseUrlConnId: urlConnId,
+                        connId: c.id,
+                        mobileView: 'chat',
+                      });
                     }}
                     className={`p-3 rounded-xl border cursor-pointer transition-all ${
                       isSelected 
@@ -230,7 +251,13 @@ function MessagesContent() {
             {activeConn ? (
               <ChatWindow 
                 connection={activeConn} 
-                onBack={() => setMobileView('list')}
+                onBack={() =>
+                  setManualSelection({
+                    baseUrlConnId: urlConnId,
+                    connId: selectedConnId,
+                    mobileView: 'list',
+                  })
+                }
               />
             ) : (
               <div className="p-8 text-center text-xs text-zinc-500">{t('noConversationsSub')}</div>

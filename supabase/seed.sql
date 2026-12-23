@@ -32,6 +32,6 @@ ON CONFLICT (blood_bank_id) DO NOTHING;
 
 -- Insert Announcements
 INSERT INTO public.announcements (id, title, message, priority, target_audience, start_date, end_date, is_active) VALUES
-('an000000-0000-0000-0000-000000000001', 'Urgent Need for O-Negative & AB-Negative Donors in Jaipur', 'Hospitals in Jaipur report a temporary deficit of O-Negative and AB-Negative blood units. Verified donors are requested to check nearby active requests.', 'URGENT', 'DONORS', CURRENT_DATE, CURRENT_DATE + INTERVAL '14 days', true),
-('an000000-0000-0000-0000-000000000002', 'National Voluntary Blood Donation Drive Registration Open', 'Join community blood donation drives across major cities this weekend. Safe, hygienic, and medically supervised.', 'HIGH', 'ALL', CURRENT_DATE, CURRENT_DATE + INTERVAL '30 days', true)
+('aa000000-0000-0000-0000-000000000001', 'Urgent Need for O-Negative & AB-Negative Donors in Jaipur', 'Hospitals in Jaipur report a temporary deficit of O-Negative and AB-Negative blood units. Verified donors are requested to check nearby active requests.', 'URGENT', 'DONORS', CURRENT_DATE, CURRENT_DATE + INTERVAL '14 days', true),
+('aa000000-0000-0000-0000-000000000002', 'National Voluntary Blood Donation Drive Registration Open', 'Join community blood donation drives across major cities this weekend. Safe, hygienic, and medically supervised.', 'HIGH', 'ALL', CURRENT_DATE, CURRENT_DATE + INTERVAL '30 days', true)
 ON CONFLICT (id) DO NOTHING;

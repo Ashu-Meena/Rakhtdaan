@@ -117,7 +117,7 @@ export default function DashboardPage() {
 
   const isBloodBank = user.role === 'blood_bank' || Boolean(bloodBankProfile);
   const isDonor = Boolean(donorProfile) || user.role === 'donor';
-  const isAdmin = user.role === 'admin';
+  const isAdmin = user.role === 'admin' || user.role === 'super_admin' || user.role === 'moderator';
   const activeTab = tabOverride || (isBloodBank ? 'inventory' : 'overview');
 
   const totalDonationCount = Math.max(donorProfile?.total_donations || 0, myDonations.length);

@@ -83,7 +83,7 @@ export function ChatWindow({
   };
 
   return (
-    <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 flex flex-col h-[480px] sm:h-[520px] overflow-hidden shadow-sm">
+    <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800 flex flex-col h-[calc(100dvh-16rem)] min-h-[380px] max-h-[560px] sm:h-[520px] overflow-hidden shadow-sm">
       
       {/* Header */}
       <div className="p-3 sm:p-4 bg-zinc-50 dark:bg-zinc-800/80 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2">

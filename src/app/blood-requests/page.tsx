@@ -16,7 +16,18 @@ function BloodRequestsContent() {
   const { bloodRequests, user, donorProfile } = useAuth();
   const { t } = useLanguage();
 
-  const [createModalOpen, setCreateModalOpen] = useState(() => searchParams.get('create') === 'true' && Boolean(user));
+  const createParam = searchParams.get('create') === 'true';
+  const [modalState, setModalState] = useState<{ forCreateParam: boolean; open: boolean } | null>(null);
+  const createModalOpen =
+    modalState && modalState.forCreateParam === createParam
+      ? modalState.open
+      : (createParam && Boolean(user));
+  const setCreateModalOpen = (open: boolean) => {
+    setModalState({ forCreateParam: createParam, open });
+    if (!open && createParam) {
+      router.replace('/blood-requests');
+    }
+  };
   const [selectedGroup, setSelectedGroup] = useState<BloodGroup | 'ALL'>('ALL');
   const [urgencyFilter, setUrgencyFilter] = useState<'ALL' | 'CRITICAL' | 'URGENT' | 'NORMAL'>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ACTIVE' | 'CLOSED' | 'ALL'>('ACTIVE');

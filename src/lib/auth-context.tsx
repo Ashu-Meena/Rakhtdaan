@@ -226,23 +226,24 @@ const initialConnections: Connection[] = isSupabaseConfigured ? [] : INITIAL_CON
 const initialMessages: Message[] = isSupabaseConfigured ? [] : INITIAL_MESSAGES;
 const initialUser: Profile | null = isSupabaseConfigured ? null : INITIAL_PROFILES[2];
 
-// Stores
+// Stores (isolated between live Supabase mode and offline demo mode so stale demo IDs never leak)
+const STORE_PREFIX = isSupabaseConfigured ? 'raktdaan_live_' : 'raktdaan_demo_';
 const themeStore = createPersistentStore<'light' | 'dark' | 'system'>('theme', 'light');
-const profilesStore = createPersistentStore<Profile[]>('profiles', initialProfiles);
-const donorsStore = createPersistentStore<DonorProfile[]>('donors', initialDonors);
-const requestsStore = createPersistentStore<BloodRequest[]>('requests', initialRequests);
-const requestResponsesStore = createPersistentStore<BloodRequestResponse[]>('request_responses', []);
-const connectionsStore = createPersistentStore<Connection[]>('connections', initialConnections);
-const messagesStore = createPersistentStore<Message[]>('messages', initialMessages);
-const notifsStore = createPersistentStore<Notification[]>('notifs', []);
-const donationsStore = createPersistentStore<DonationRecord[]>('donations', []);
-const campaignsStore = createPersistentStore<Campaign[]>('campaigns', initialCampaigns);
-const campaignRegsStore = createPersistentStore<CampaignRegistration[]>('campaign_regs', []);
-const bloodBanksStore = createPersistentStore<BloodBank[]>('bloodbanks', initialBloodBanks);
-const reportsStore = createPersistentStore<Report[]>('reports', []);
-const blocksStore = createPersistentStore<UserBlock[]>('blocks', []);
-const announcementsStore = createPersistentStore<Announcement[]>('announcements', initialAnnouncements);
-const userStore = createPersistentStore<Profile | null>('user', initialUser);
+const profilesStore = createPersistentStore<Profile[]>(`${STORE_PREFIX}profiles`, initialProfiles);
+const donorsStore = createPersistentStore<DonorProfile[]>(`${STORE_PREFIX}donors`, initialDonors);
+const requestsStore = createPersistentStore<BloodRequest[]>(`${STORE_PREFIX}requests`, initialRequests);
+const requestResponsesStore = createPersistentStore<BloodRequestResponse[]>(`${STORE_PREFIX}request_responses`, []);
+const connectionsStore = createPersistentStore<Connection[]>(`${STORE_PREFIX}connections`, initialConnections);
+const messagesStore = createPersistentStore<Message[]>(`${STORE_PREFIX}messages`, initialMessages);
+const notifsStore = createPersistentStore<Notification[]>(`${STORE_PREFIX}notifs`, []);
+const donationsStore = createPersistentStore<DonationRecord[]>(`${STORE_PREFIX}donations`, []);
+const campaignsStore = createPersistentStore<Campaign[]>(`${STORE_PREFIX}campaigns`, initialCampaigns);
+const campaignRegsStore = createPersistentStore<CampaignRegistration[]>(`${STORE_PREFIX}campaign_regs`, []);
+const bloodBanksStore = createPersistentStore<BloodBank[]>(`${STORE_PREFIX}bloodbanks`, initialBloodBanks);
+const reportsStore = createPersistentStore<Report[]>(`${STORE_PREFIX}reports`, []);
+const blocksStore = createPersistentStore<UserBlock[]>(`${STORE_PREFIX}blocks`, []);
+const announcementsStore = createPersistentStore<Announcement[]>(`${STORE_PREFIX}announcements`, initialAnnouncements);
+const userStore = createPersistentStore<Profile | null>(`${STORE_PREFIX}user`, initialUser);
 
 export type RealtimeStatus = 'connected' | 'polling' | 'offline';
 
@@ -805,7 +806,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // 2. Offline Demo Fallback (only when Supabase is not configured)
     let target = profiles.find(p => p.email.toLowerCase() === trimmedEmail || (p.phone && p.phone.replace(/[^0-9]/g, '') === trimmedEmail.replace(/[^0-9]/g, '')));
     
-    if (roleType === 'admin' || trimmedEmail.includes('admin')) {
+    if (roleType === 'super_admin' || trimmedEmail.startsWith('superadmin@')) {
+      target = profiles.find(p => p.role === 'super_admin') || {
+        ...INITIAL_PROFILES[0],
+        id: 'usr-superadmin-1',
+        full_name: 'RakhtDaan Super Admin',
+        email: 'superadmin@rakhtdaan.org',
+        role: 'super_admin',
+      };
+    } else if (roleType === 'moderator' || trimmedEmail.startsWith('moderator@')) {
+      target = profiles.find(p => p.role === 'moderator') || {
+        ...INITIAL_PROFILES[0],
+        id: 'usr-moderator-1',
+        full_name: 'Meera Nair (Moderator)',
+        email: 'moderator@rakhtdaan.org',
+        role: 'moderator',
+      };
+    } else if (roleType === 'admin' || trimmedEmail.includes('admin')) {
       target = profiles.find(p => p.role === 'admin') || INITIAL_PROFILES[0];
     } else if (roleType === 'blood_bank' || trimmedEmail.includes('bank')) {
       target = profiles.find(p => p.role === 'blood_bank') || INITIAL_PROFILES[1];
@@ -821,6 +838,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         city: "Jaipur",
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString()
+      };
+    } else if (roleType === 'user' || trimmedEmail.startsWith('user@')) {
+      target = profiles.find(p => p.email === 'user@rakhtdaan.org') || {
+        ...INITIAL_PROFILES[3],
+        id: 'usr-member-1',
+        full_name: 'Aarav Mehta (User)',
+        email: 'user@rakhtdaan.org',
+        role: 'user',
       };
     } else if (roleType === 'donor' && !target) {
       target = INITIAL_PROFILES[2];

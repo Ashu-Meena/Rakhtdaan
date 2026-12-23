@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils';
 
 export function MobileNav() {
   const pathname = usePathname();
-  const { user, messages, connections } = useAuth();
+  const { user, messages, connections, notifications } = useAuth();
   const { t } = useLanguage();
 
   const myConnIds = new Set(
@@ -30,9 +30,12 @@ export function MobileNav() {
   const unreadMsgCount = user
     ? messages.filter(m => myConnIds.has(m.connection_id) && m.sender_id !== user.id && !m.is_read).length
     : 0;
+  const unreadNotifCount = user
+    ? notifications.filter(n => n.user_id === user.id && !n.is_read).length
+    : 0;
 
   const isBloodBank = user?.role === 'blood_bank';
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin' || user?.role === 'moderator';
 
   // Role-tailored mobile bottom navigation items
   const items = isBloodBank
@@ -54,7 +57,12 @@ export function MobileNav() {
     : [
         { href: '/', label: t('home'), icon: Home },
         { href: '/find-donors', label: t('findDonors'), icon: Search },
-        { href: '/blood-requests?create=true', label: t('needBlood'), icon: Droplet, isCenter: true },
+        {
+          href: user ? '/blood-requests?create=true' : '/login?redirect=/blood-requests%3Fcreate%3Dtrue',
+          label: t('needBlood'),
+          icon: Droplet,
+          isCenter: true,
+        },
         { href: '/messages', label: 'Chat', icon: MessageSquare },
         { href: user ? '/dashboard' : '/login', label: user ? t('account') : t('logIn'), icon: User },
       ];
@@ -64,7 +72,10 @@ export function MobileNav() {
       <div className="flex items-center justify-around max-w-md mx-auto relative">
         
         {items.map((item) => {
-          const isActive = pathname === item.href || (item.href === '/dashboard' && pathname.startsWith('/dashboard'));
+          const isActive =
+            pathname === item.href ||
+            (item.href === '/dashboard' && pathname.startsWith('/dashboard')) ||
+            (item.href === '/blood-requests' && pathname.startsWith('/blood-requests'));
           
           if (item.isCenter) {
             return (
@@ -102,6 +113,9 @@ export function MobileNav() {
                   <span className="absolute -top-1 -right-1.5 h-3.5 min-w-[14px] px-1 rounded-full bg-red-600 text-white text-[8px] font-black flex items-center justify-center">
                     {unreadMsgCount}
                   </span>
+                )}
+                {item.href === '/dashboard' && unreadNotifCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-red-600" />
                 )}
                 {isActive && (
                   <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-red-600 dark:bg-red-400" />

@@ -31,7 +31,8 @@ function LoginContent() {
   const handleGoogleLogin = async () => {
     setAuthError('');
     setGoogleLoading(true);
-    const res = await loginWithGoogle(redirectTo || '/dashboard');
+    const target = redirectTo || (rolePreset === 'admin' ? '/admin' : '/dashboard');
+    const res = await loginWithGoogle(target);
     if (!res.success) {
       setGoogleLoading(false);
       setAuthError(res.error || 'Unable to start Google sign-in.');
@@ -74,12 +75,23 @@ function LoginContent() {
             <Droplet className="h-6 w-6 sm:h-8 sm:w-8 fill-current" />
           </div>
           <h1 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-white">
-            {t('loginTitle')}
+            {rolePreset === 'admin' ? 'Administrator Sign In' : t('loginTitle')}
           </h1>
           <p className="text-xs text-zinc-500">
-            {t('loginSub')}
+            {rolePreset === 'admin'
+              ? 'Sign in with an administrator account to access the moderation portal.'
+              : t('loginSub')}
           </p>
         </div>
+
+        {rolePreset === 'admin' && isSupabaseConfigured && (
+          <div className="p-3.5 bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-900 rounded-2xl text-xs text-purple-900 dark:text-purple-200 space-y-1">
+            <span className="font-black block">Admin Portal Access</span>
+            <p className="text-[11px] leading-relaxed">
+              Sign in with Google or your registered email. If your account does not have admin privileges yet, you will get the 1-line SQL to promote it on the Admin page.
+            </p>
+          </div>
+        )}
 
         {/* 1-Tap Quick Demo Login Buttons (Only shown when offline / Supabase unconfigured) */}
         {!isSupabaseConfigured && (

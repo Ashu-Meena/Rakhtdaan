@@ -47,7 +47,7 @@ export function Navbar() {
     : 0;
 
   const isBloodBank = user?.role === 'blood_bank';
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin' || user?.role === 'moderator';
 
   const navLinks = isAdmin
     ? [
@@ -313,7 +313,7 @@ export function Navbar() {
 
                 {/* Notification Center Popover */}
                 {notifOpen && (
-                  <div className="fixed sm:absolute inset-x-2 sm:inset-x-auto sm:right-0 top-14 sm:top-12 z-50 flex justify-center sm:block">
+                  <div className="fixed sm:absolute inset-x-2 sm:inset-x-auto sm:right-0 top-24 sm:top-12 z-50 flex justify-center sm:block">
                     <NotificationCenter onClose={() => setNotifOpen(false)} />
                   </div>
                 )}
@@ -328,7 +328,7 @@ export function Navbar() {
                 </Link>
                 <Link
                   href="/register"
-                  className="hidden xs:inline-block px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:text-zinc-900 text-white text-xs font-black transition-all shadow-xs"
+                  className="hidden sm:inline-block px-2.5 sm:px-3.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-black dark:bg-zinc-100 dark:text-zinc-900 text-white text-xs font-black transition-all shadow-xs"
                 >
                   {t('register')}
                 </Link>
@@ -375,16 +375,26 @@ export function Navbar() {
               {user ? (
                 <div className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700 space-y-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="h-9 w-9 rounded-xl bg-red-600 text-white font-black flex items-center justify-center text-sm shrink-0">
-                      {donorProfile?.blood_group || user.full_name[0]}
+                    <div className="h-9 w-9 rounded-xl bg-red-600 text-white font-black flex items-center justify-center text-sm shrink-0 overflow-hidden">
+                      {user.avatar_url ? (
+                        <img src={user.avatar_url} alt={user.full_name} className="h-full w-full object-cover" />
+                      ) : (
+                        donorProfile?.blood_group || user.full_name[0]
+                      )}
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <span className="text-xs font-black text-zinc-900 dark:text-white block truncate">{user.full_name}</span>
                       <span className="text-[10px] text-zinc-500 block truncate">{user.city || user.email}</span>
                     </div>
+                    {donorProfile?.blood_group && (
+                      <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-black shrink-0">
+                        {donorProfile.blood_group}
+                      </span>
+                    )}
                   </div>
                   <Link
                     href="/dashboard"
+                    onClick={() => setMobileMenuOpen(false)}
                     className="w-full py-1.5 px-3 bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600 rounded-xl text-xs font-black text-center text-zinc-800 dark:text-zinc-200 block"
                   >
                     Open Dashboard
@@ -394,12 +404,14 @@ export function Navbar() {
                 <div className="grid grid-cols-2 gap-2">
                   <Link
                     href="/login"
+                    onClick={() => setMobileMenuOpen(false)}
                     className="py-2 text-center rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 text-xs font-black"
                   >
                     {t('logIn')}
                   </Link>
                   <Link
                     href="/register"
+                    onClick={() => setMobileMenuOpen(false)}
                     className="py-2 text-center rounded-xl bg-red-600 text-white text-xs font-black"
                   >
                     {t('register')}
@@ -416,15 +428,23 @@ export function Navbar() {
                     <Link
                       key={l.href}
                       href={l.href}
+                      onClick={() => setMobileMenuOpen(false)}
                       className={cn(
-                        'flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-black transition-colors',
+                        'flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-xs font-black transition-colors',
                         isActive
                           ? 'bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400'
                           : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
                       )}
                     >
-                      <l.icon className="h-4 w-4 text-red-600 shrink-0" />
-                      <span>{l.label}</span>
+                      <span className="flex items-center gap-3 min-w-0">
+                        <l.icon className="h-4 w-4 text-red-600 shrink-0" />
+                        <span className="truncate">{l.label}</span>
+                      </span>
+                      {l.href === '/messages' && unreadMsgCount > 0 && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black shrink-0">
+                          {unreadMsgCount}
+                        </span>
+                      )}
                     </Link>
                   );
                 })}
@@ -453,7 +473,10 @@ export function Navbar() {
             {user && (
               <div className="pt-4 border-t border-zinc-100 dark:border-zinc-800">
                 <button
-                  onClick={logout}
+                  onClick={() => {
+                    logout();
+                    setMobileMenuOpen(false);
+                  }}
                   className="w-full py-2.5 px-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-red-50 dark:hover:bg-red-950 text-zinc-700 hover:text-red-600 dark:text-zinc-300 text-xs font-black flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <LogOut className="h-4 w-4" />

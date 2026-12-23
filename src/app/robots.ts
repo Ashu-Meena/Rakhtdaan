@@ -5,7 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/admin', '/messages', '/dashboard'],
+      disallow: ['/admin', '/messages', '/dashboard', '/quick'],
     },
     sitemap: 'https://raktdaan.org/sitemap.xml',
   };
