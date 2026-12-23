@@ -52,7 +52,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.variable} suppressHydrationWarning>
       <head />
-      <body className="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col font-sans antialiased selection:bg-red-500 selection:text-white transition-colors duration-200">
+      <body className="min-h-screen overflow-x-clip bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col font-sans antialiased selection:bg-red-500 selection:text-white transition-colors duration-200">
         <script
           suppressHydrationWarning
           dangerouslySetInnerHTML={{

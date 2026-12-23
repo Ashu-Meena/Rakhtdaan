@@ -112,14 +112,14 @@ export function Navbar() {
       <header className="sticky top-0 z-40 w-full bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 transition-colors">
         
         {/* 24x7 Emergency Help Ribbon (Compact on mobile, wraps safely if needed) */}
-        <div className="bg-red-700 text-white text-[10px] sm:text-[11px] font-bold py-1 px-2.5 sm:px-4">
-          <div className="max-w-7xl mx-auto flex items-center justify-between gap-1.5 flex-wrap sm:flex-nowrap">
-            <div className="flex items-center gap-1.5 animate-pulse shrink-0">
-              <span className="h-1.5 w-1.5 rounded-full bg-white inline-block"></span>
-              <span className="hidden sm:inline">{t('emergencyBannerTitle')}</span>
-              <span className="sm:hidden font-black">24x7 Emergency:</span>
+        <div className="bg-red-700 text-white text-[10px] sm:text-[11px] font-bold py-1 px-2 sm:px-4">
+          <div className="max-w-7xl mx-auto flex items-center justify-between gap-1 sm:gap-2">
+            <div className="flex items-center gap-1 sm:gap-1.5 animate-pulse min-w-0">
+              <span className="h-1.5 w-1.5 rounded-full bg-white inline-block shrink-0"></span>
+              <span className="hidden sm:inline truncate">{t('emergencyBannerTitle')}</span>
+              <span className="sm:hidden font-black truncate">24x7 Helplines</span>
             </div>
-            <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => refreshData()}
@@ -153,24 +153,24 @@ export function Navbar() {
               </button>
               <a 
                 href="tel:108" 
-                className="px-1.5 sm:px-2 py-0.5 rounded-md bg-white/20 hover:bg-white text-white hover:text-red-700 font-black text-[9px] sm:text-xs flex items-center gap-1 transition-colors"
+                className="px-1.5 sm:px-2 py-0.5 rounded-md bg-white/20 hover:bg-white text-white hover:text-red-700 font-black text-[9px] sm:text-xs flex items-center gap-1 transition-colors whitespace-nowrap"
               >
-                <PhoneCall className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                108 (Ambulance)
+                <PhoneCall className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" />
+                <span>108<span className="hidden sm:inline"> (Ambulance)</span></span>
               </a>
               <a 
                 href="tel:104" 
-                className="px-1.5 sm:px-2 py-0.5 rounded-md bg-white/20 hover:bg-white text-white hover:text-red-700 font-black text-[9px] sm:text-xs flex items-center gap-1 transition-colors"
+                className="px-1.5 sm:px-2 py-0.5 rounded-md bg-white/20 hover:bg-white text-white hover:text-red-700 font-black text-[9px] sm:text-xs flex items-center gap-1 transition-colors whitespace-nowrap"
               >
-                <PhoneCall className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                104 (Blood)
+                <PhoneCall className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" />
+                <span>104<span className="hidden sm:inline"> (Blood)</span></span>
               </a>
             </div>
           </div>
         </div>
 
         {/* Main Navbar Container — expanded to max-w-[1600px] to prevent wide-screen cramping */}
-        <div className="max-w-[1600px] mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-4 xl:gap-8">
+        <div className="max-w-[1600px] mx-auto px-2 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-4 xl:gap-8">
           
           {/* Left: Mobile Menu Toggle & Brand */}
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
@@ -226,7 +226,7 @@ export function Navbar() {
           </nav>
 
           {/* Controls: Language, Theme & Auth */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
             
             {/* Desktop Action CTA — xl+ only */}
             {isBloodBank ? (
@@ -292,21 +292,21 @@ export function Navbar() {
                     {user.full_name.split(' ')[0]}
                   </span>
                   {isBloodBank ? (
-                    <span className="px-1.5 py-0.5 rounded bg-blue-600 text-white text-[9px] font-black">
+                    <span className="px-1 sm:px-1.5 py-0.5 rounded bg-blue-600 text-white text-[8px] sm:text-[9px] font-black">
                       {t('hospitalBadge')}
                     </span>
                   ) : isAdmin ? (
-                    <span className={`px-1.5 py-0.5 rounded text-white text-[9px] font-black ${
+                    <span className={`px-1 sm:px-1.5 py-0.5 rounded text-white text-[8px] sm:text-[9px] font-black ${
                       isSuperAdmin ? 'bg-emerald-600' : isModerator ? 'bg-orange-600' : 'bg-amber-600'
                     }`}>
                       {staffBadgeText}
                     </span>
                   ) : donorProfile?.blood_group ? (
-                    <span className="px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-black">
+                    <span className="px-1 sm:px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] sm:text-[10px] font-black">
                       {donorProfile.blood_group}
                     </span>
                   ) : (
-                    <span className="px-1.5 py-0.5 rounded bg-zinc-700 text-white text-[9px] font-black">
+                    <span className="px-1 sm:px-1.5 py-0.5 rounded bg-zinc-700 text-white text-[8px] sm:text-[9px] font-black">
                       MEMBER
                     </span>
                   )}
@@ -328,10 +328,10 @@ export function Navbar() {
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 shrink-0">
                 <Link
                   href="/login"
-                  className="px-2 py-1 sm:px-2.5 sm:py-1.5 text-xs font-bold text-zinc-700 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white transition-colors"
+                  className="px-1.5 py-1 sm:px-2.5 sm:py-1.5 text-[11px] sm:text-xs font-bold text-zinc-700 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white transition-colors whitespace-nowrap shrink-0"
                 >
                   {t('logIn')}
                 </Link>
@@ -360,25 +360,27 @@ export function Navbar() {
           />
 
           {/* Drawer Content */}
-          <div className="relative w-[85%] max-w-xs bg-white dark:bg-zinc-900 h-full shadow-2xl p-5 flex flex-col justify-between z-10 animate-in slide-in-from-left duration-200 overflow-y-auto">
+          <div className="relative w-[85%] max-w-xs bg-white dark:bg-zinc-900 h-[100dvh] shadow-2xl flex flex-col z-10 animate-in slide-in-from-left duration-200 overflow-hidden">
             
-            <div className="space-y-5">
-              
-              {/* Drawer Top Bar */}
-              <div className="flex items-center justify-between pb-3 border-b border-zinc-100 dark:border-zinc-800">
-                <div className="flex items-center gap-2">
-                  <div className="h-8 w-8 rounded-xl bg-red-600 text-white flex items-center justify-center font-bold">
-                    <Droplet className="h-4.5 w-4.5 fill-current" />
-                  </div>
-                  <span className="font-black text-base text-zinc-900 dark:text-white">{t('brandName')}</span>
+            {/* Drawer Top Bar (Pinned) */}
+            <div className="flex items-center justify-between p-4 pb-3 border-b border-zinc-100 dark:border-zinc-800 shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="h-8 w-8 rounded-xl bg-red-600 text-white flex items-center justify-center font-bold">
+                  <Droplet className="h-4.5 w-4.5 fill-current" />
                 </div>
-                <button
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="p-1.5 rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
-                >
-                  <X className="h-5 w-5" />
-                </button>
+                <span className="font-black text-base text-zinc-900 dark:text-white">{t('brandName')}</span>
               </div>
+              <button
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close menu"
+                className="p-1.5 rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Scrollable Middle Navigation */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
 
               {/* User Profile Card in Drawer */}
               {user ? (
@@ -478,10 +480,11 @@ export function Navbar() {
 
             </div>
 
-            {/* Logout button at bottom of drawer */}
+            {/* Logout button pinned at bottom of drawer */}
             {user && (
-              <div className="pt-4 border-t border-zinc-100 dark:border-zinc-800">
+              <div className="p-4 pt-3 border-t border-zinc-100 dark:border-zinc-800 shrink-0 bg-white dark:bg-zinc-900">
                 <button
+                  type="button"
                   onClick={() => {
                     logout();
                     setMobileMenuOpen(false);

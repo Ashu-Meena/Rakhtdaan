@@ -8,15 +8,38 @@ import { cn } from '@/lib/utils';
 export function ThemeToggle({ className }: { className?: string }) {
   const { theme, setTheme } = useAuth();
 
+  const cycleTheme = () => {
+    const next = theme === 'light' ? 'dark' : theme === 'dark' ? 'system' : 'light';
+    setTheme(next);
+  };
+
+  const ActiveIcon = theme === 'dark' ? Moon : theme === 'system' ? Monitor : Sun;
+
   return (
-    <div 
-      role="radiogroup" 
-      aria-label="Theme selector"
-      className={cn(
-        'inline-flex items-center p-1 bg-zinc-100 dark:bg-zinc-800/90 rounded-2xl border border-zinc-200 dark:border-zinc-700/80 shadow-xs transition-all',
-        className
-      )}
-    >
+    <>
+      {/* Compact 1-tap theme cycler on small mobile screens (<640px) */}
+      <button
+        type="button"
+        onClick={cycleTheme}
+        title={`Theme: ${theme} (Tap to switch)`}
+        aria-label={`Switch theme (current: ${theme})`}
+        className={cn(
+          'sm:hidden h-8 w-8 rounded-xl bg-zinc-100 dark:bg-zinc-800/90 border border-zinc-200 dark:border-zinc-700/80 flex items-center justify-center text-zinc-700 dark:text-zinc-200 shadow-xs cursor-pointer shrink-0',
+          className
+        )}
+      >
+        <ActiveIcon className="h-3.5 w-3.5 shrink-0" />
+      </button>
+
+      {/* Full 3-option pill on sm+ screens */}
+      <div 
+        role="radiogroup" 
+        aria-label="Theme selector"
+        className={cn(
+          'hidden sm:inline-flex items-center p-1 bg-zinc-100 dark:bg-zinc-800/90 rounded-2xl border border-zinc-200 dark:border-zinc-700/80 shadow-xs transition-all',
+          className
+        )}
+      >
       {/* Light Mode Button */}
       <button
         type="button"
@@ -67,6 +90,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       >
         <Monitor className="h-4 w-4 shrink-0" />
       </button>
-    </div>
+      </div>
+    </>
   );
 }
